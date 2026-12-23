@@ -28,6 +28,7 @@ Builds/Yanlama.app/Contents/MacOS/Yanlama -otodeneme /tmp/yanlama-deneme hepsi
 
 ## Bilinen eksikler
 
+- Devrilebilir eşyaların `Prop` betiği prefab'lara bağlanmadı: sahnede 257 nesnede "missing script" var, devrilen eşya yerine dönmez. Çözümü [#11](https://github.com/OmerYasirOnal/yanlama/issues/11) içinde.
 - `Mahalle.unity` son ışık ayarlarıyla (gün batımı pozlaması, drift alanı asfaltı) yeniden kurulmadı.
 - Simülasyon düzeyi (yardımsız) hiç denenmedi.
 - Dengeli düzeyde fabrika haliyle arabalar, sert el freninden sonra spin atıyor. Modifiyeli olanlar 30 derece civarında 5-6 saniye yanlıyor.
