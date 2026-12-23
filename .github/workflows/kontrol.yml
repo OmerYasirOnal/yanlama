@@ -1,0 +1,19 @@
+name: Kontrol
+on:
+  push: { branches: [main] }
+  pull_request:
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: "kontrol-${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  depo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Python araçları sözdizimi
+        run: python -m compileall -q tools
+      - name: Meta dosyaları, boyut, özet
+        run: python tools/kontrol.py
