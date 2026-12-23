@@ -1,0 +1,19 @@
+/Library/
+/Temp/
+/Obj/
+/obj/
+/Logs/
+/UserSettings/
+/Builds/
+/Build/
+/raw/
+/tools/.venv/
+/tools/out/
+__pycache__/
+*.csproj
+*.sln
+*.slnx
+.DS_Store
+*.log
+# 391 MB: depoda sıkıştırılmış hali var, tools/kur.py açar
+/Assets/_Game/Art/Generated/city_bld.asset
