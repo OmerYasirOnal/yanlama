@@ -22,6 +22,9 @@ namespace Yanlama
                 _ => 100
             };
             DynamicResolutionHandler.SetDynamicResScaler(() => percent, DynamicResScalePolicyType.ReturnsPercentage);
+            // Dokuların yalnız ekranda gereken inceliği bellekte durur
+            QualitySettings.streamingMipmapsMemoryBudget = q == 2 ? 600 : 260;
+            QualitySettings.streamingMipmapsActive = true;
             QualitySettings.lodBias = q switch
             {
                 0 => .9f,

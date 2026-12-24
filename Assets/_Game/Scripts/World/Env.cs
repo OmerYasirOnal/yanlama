@@ -12,7 +12,8 @@ namespace Yanlama
         public class Preset
         {
             public string title;
-            public Cubemap sky;
+            /// Gökyüzü resminin adı (Resources/Gok)
+            public string sky;
             public float skyLux, sunLux, sunEl, sunAz, skyAz, evMin, evMax, evComp, evStart, fogDist, night;
             /// Renk sıcaklığı ve yeşil/mor dengesi (beyaz dengesi, -100..100)
             public float warm, tint;
@@ -44,7 +45,11 @@ namespace Yanlama
             var v = Application.isPlaying ? volume.profile : volume.sharedProfile;
             if (v.TryGet(out HDRISky s))
             {
-                s.hdriSky.Override(p.sky);
+                var g = Resources.Load<Gok>("Gok/" + p.sky);
+                if (gok && gok != g)
+                    eskiGok = gok;
+                gok = g;
+                s.hdriSky.Override(g.kup);
                 s.skyIntensityMode.Override(SkyIntensityMode.Lux);
                 s.desiredLuxValue.Override(p.skyLux);
                 s.rotation.Override(p.skyAz);
@@ -90,7 +95,7 @@ namespace Yanlama
                     l.enabled = p.night > 0;
             Glow(lampGlass, new Color(1, .80f, .55f), p.night * 9000);
             Glow(windows, Color.white, p.night * 130);
-            Glow(shops, Color.white, p.night * 130);
+            Glow(shops, Color.white, p.night * 42);
             Render.Sis(this);
             Glow(signs, Color.white, p.night * 75);
         }
@@ -119,6 +124,18 @@ namespace Yanlama
 
         int settle;
         float evOld;
+        Gok gok, eskiGok;
+
+        /// Önceki saatin gökyüzünü bellekten atar
+        void GokBirak()
+        {
+            if (!eskiGok || eskiGok == gok)
+                return;
+            Resources.UnloadAsset(eskiGok.kup);
+            Resources.UnloadAsset(eskiGok);
+            eskiGok = null;
+        }
+
         void Settle()
         {
             if (settle <= 0 || !volume.profile.TryGet(out Exposure e))
@@ -129,7 +146,10 @@ namespace Yanlama
             if (settle == 9)
                 e.mode.Override(ExposureMode.AutomaticHistogram);
             if (settle == 0)
+            {
                 e.adaptationMode.Override(AdaptationMode.Progressive);
+                GokBirak();
+            }
         }
 
         void Update()

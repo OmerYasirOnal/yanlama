@@ -246,7 +246,27 @@ namespace Yanlama.EditorTools
             EditorUtility.SetDirty(p);
         }
 
-        static Cubemap Sky(string n) => AssetDatabase.LoadAssetAtPath<Cubemap>($"Assets/_Game/Art/Sky/{n}.hdr");
+        /// Gökyüzünü Resources/Gok altında bir kayda bağlar, kaydın adını döndürür
+        static string Sky(string n)
+        {
+            const string d = "Assets/_Game/Resources/Gok";
+            Directory.CreateDirectory(d);
+            var g = AssetDatabase.LoadAssetAtPath<Gok>($"{d}/{n}.asset");
+            if (!g)
+                AssetDatabase.CreateAsset(g = ScriptableObject.CreateInstance<Gok>(), $"{d}/{n}.asset");
+            g.kup = AssetDatabase.LoadAssetAtPath<Cubemap>($"Assets/_Game/Art/Sky/{n}.hdr");
+            EditorUtility.SetDirty(g);
+            return n;
+        }
+
+        /// Sahne kaydında hiçbir gökyüzü durmasın, yoksa oyun onu hep bellekte tutar
+        static void GokSil(Env env)
+        {
+            if (env.volume.sharedProfile.TryGet(out HDRISky s))
+                s.hdriSky.Override(null);
+            EditorUtility.SetDirty(env.volume.sharedProfile);
+        }
+
         static Color Hx(string h)
         {
             ColorUtility.TryParseHtmlString("#" + h, out var c);
@@ -383,6 +403,7 @@ namespace Yanlama.EditorTools
             }
 
             env.Set(0);
+            GokSil(env);
             EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene(), Path_);
             AssetDatabase.SaveAssets();
             Tick("ışık+kayıt");
@@ -396,6 +417,7 @@ namespace Yanlama.EditorTools
             var env = Object.FindFirstObjectByType<Env>();
             Isik(env);
             env.Set(0);
+            GokSil(env);
             EditorUtility.SetDirty(env);
             EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene());
             return "ışık yenilendi";
@@ -420,11 +442,7 @@ namespace Yanlama.EditorTools
                 v.skyType.Override((int)SkyType.HDRI);
                 v.skyAmbientMode.Override(SkyAmbientMode.Dynamic);
             });
-            Set<HDRISky>(prof, s =>
-            {
-                s.hdriSky.Override(Sky("kloofendal_48d_partly_cloudy_puresky"));
-                s.updateMode.Override(EnvironmentUpdateMode.OnChanged);
-            });
+            Set<HDRISky>(prof, s => s.updateMode.Override(EnvironmentUpdateMode.OnChanged));
             Set<Exposure>(prof, e =>
             {
                 e.mode.Override(ExposureMode.AutomaticHistogram);
@@ -554,11 +572,8 @@ namespace Yanlama.EditorTools
         public static string Shot(string name, float x, float z, float h, float yaw, float pitch, float fov = 60, int tod = 0, int warm = 24)
         {
             var e = Object.FindFirstObjectByType<Env>();
-            if (e.Current != tod)
-            {
-                e.Set(tod);
-                DynamicGI.UpdateEnvironment();
-            }
+            e.Set(tod);
+            DynamicGI.UpdateEnvironment();
 
             var c = Cam();
             Physics.SyncTransforms();

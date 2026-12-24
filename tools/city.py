@@ -163,7 +163,7 @@ class Bld:
             u0=off+i*sw;u1=u0+sw; a,b,c,d=u0+.22,u1-.22,.12,2.72; s.cell(fr,u0,u1,-g0,g,a,b,c,d,wall0,.24); closed=r.random()<.28; sg=Bld.cnt%NSIGN; Bld.cnt+=1
             if closed: s.wq(fr,a,b,c,d,-.16,'kepenk')
             else:
-                k=r.randrange(4); s.wq(fr,a,b,c,d,-.22,'vitrin',[(k/4+.003,0),(k/4+.247,0),(k/4+.247,1),(k/4+.003,1)]); m=max(2,int((b-a)/1.25))
+                r.randrange(4); e=.002; x0,x1=(sg%3)/3+e,(sg%3+1)/3-e; y0,y1=1-(sg//3+1)/6+e,1-(sg//3)/6-e; s.wq(fr,a,b,c,d,-.22,'vitrin',[(x1,y0),(x0,y0),(x0,y1),(x1,y1)]); m=max(2,int((b-a)/1.25))
                 for j in range(m+1): s.bx(fr,a+.03+(b-a-.06)*j/m,(c+d)/2,-.18,.06,d-c,.07,'alu2')
                 s.bx(fr,(a+b)/2,c+.12,-.18,b-a,.24,.06,'alu2'); s.bx(fr,(a+b)/2,2.15,-.18,b-a,.06,.07,'alu2')
             s.bx(fr,(u0+u1)/2,3.17,.09,sw-.24,.80,.16,'alu2'); s.wq(fr,u0+.16,u1-.16,2.80,3.54,.175,'tabela',[((sg%3+1)/3-.002,1-(sg//3+1)/6+.004),((sg%3)/3+.002,1-(sg//3+1)/6+.004),((sg%3)/3+.002,1-(sg//3)/6-.004),((sg%3+1)/3-.002,1-(sg//3)/6-.004)])
@@ -343,6 +343,22 @@ def main():
         elif sg==2:
             for i in range(3): c=base+n*.5+t*(sw*.2+i*.18); prop('old_tyre',c,0,'d')
         elif R.random()<.4: c=base+n*.8+t*sw*.35; prop('standing_chalkboard_01',c,math.degrees(math.atan2(n[0],n[1])),'d')
+    # dükkân önü: işe göre tezgâh, masa ya da ayaklı tabela. Hepsi duvardan en çok 1,25 m, kaldırımın kalanı ve yol boş.
+    rr=random.Random(31); onu=[]
+    for sg,cl,pw,n,t,sw in fronts:
+        if cl: continue
+        base=np.array([pw[0],pw[2]]); ry=math.degrees(math.atan2(n[0],n[1])); x_=np.array([math.cos(math.radians(ry)),-math.sin(math.radians(ry))]); ms=[]
+        def koy(m,x,z=0.,don=0.):
+            c=base+x_*x+n*z; ms.extend(q.rot('y',ry+don).move(c[0],float(H(*c))+.14,c[1]) for q in m); return c
+        def engel(c,sx,sy,sz): cols.append(dict(x=float(c[0]),y=float(H(*c))+.14+sy/2,z=float(c[1]),ry=ry,sx=sx,sy=sy,sz=sz)); taken.append(c)
+        if sg in SERGI:
+            w=min(2.3,sw*.5); x=(sw*.5-w*.5-.35)*rr.choice([-1,1]); koy(sergi(w,atlas(sg,*SERGI[sg])),x); engel(base+x_*x+n*.7,w,1.,.9)
+        elif sg in(3,4,12):
+            for i in(-1,1): x=i*sw*.24; koy(masa(rr),x,.8,rr.uniform(-8,8)); engel(base+x_*x+n*.8,.6,.74,.6)
+        if sg not in(1,3,12) and rr.random()<.55: koy(ayakli(sg),sw*.36*rr.choice([-1,1]) if sg not in SERGI else 0,1.0,rr.uniform(-14,14))
+        if ms: onu.append((sg,pw,ms))
+    for sg,pw,ms in onu: nodes.append(('onu',(pw[0],0,pw[2]),ms))
+    print('dükkân önü',len(onu),'/',len(fronts))
     a=np.radians(la)
     for i in range(16):
         side=R.choice([-1,1]); x=R.uniform(-36,36); c=lc+np.array([x*np.cos(a)-side*37*np.sin(a),x*np.sin(a)+side*37*np.cos(a)]); prop('concrete_road_barrier_02',c,R.choice([0,0,4,-6]),'s',0) if free(c,2.2) else None
@@ -372,6 +388,27 @@ def main():
     for nm,pv,ms in nodes:
         for m in ms: d=m.mat in ince; k=28. if d else 55.; cell.setdefault(('ince' if d else 'binalar',k,int(pv[0]//k),int(pv[2]//k)),[]).append(m)
     n2=save('out/city_bld.ymesh',[(f'{ad}_{a}_{b}',(a*k+k/2,0,b*k+k/2),ms) for (ad,k,a,b),ms in cell.items()],{}); json.dump(meta,open('out/city.json','w'),default=float); print('zemin üçgen',n1,'bina üçgen',n2,'eşya',len(props),'çarpışma',len(cols),'lamba',len(lj))
+# dükkân önü tezgâhı: vitrin resminin hangi satırı sergilenir (o dükkânın karesinde soldan, alttan başlayan oranlar)
+SERGI={0:(.06,.42,.94,.60),1:(.04,.10,.96,.66),6:(.04,.05,.96,.40),8:(.04,.05,.96,.38),10:(.04,.20,.66,.68),14:(.06,.05,.94,.40)}
+def atlas(sg,u0,v0,u1,v1): a=(sg%3)/3; b=1-(sg//3+1)/6; return [(a+u1/3,b+v0/6),(a+u0/3,b+v0/6),(a+u0/3,b+v1/6),(a+u1/3,b+v1/6)]
+def dort(P,uv,mat): P=np.array(P,float); n=nrm(np.cross(P[1]-P[0],P[2]-P[0])); return orient(Mesh(P,np.tile(n if n[2]>0 else -n,(4,1)),[[0,1,2],[0,2,3]],uv,mat))
+def sergi(w,uv):
+    h=w/2; g=[]
+    def tahta(sx,sy,sz,x,y,z,ax=0): g.append(rbox(sx,sy,sz,.008,1,'g_ahsap').rot('x',ax).move(x,y,z))
+    al,on,ar=.46,1.08,.32; yu=1.02; eg=math.degrees(math.atan2(yu-al,on-ar)); L=math.hypot(yu-al,on-ar)
+    tahta(w,.03,L,0,(al+yu)/2-.02,(on+ar)/2,eg)
+    for x in(-h+.02,h-.02): tahta(.04,.09,L+.02,x,(al+yu)/2+.02,(on+ar)/2,eg); tahta(.05,al,.05,x,al/2,on-.04); tahta(.05,yu,.05,x,yu/2,ar+.03)
+    tahta(w,.14,.03,0,al-.01,on+.01); tahta(w,.05,.03,0,.14,on-.04)
+    g.append(dort([(-h+.04,al+.015,on-.01),(h-.04,al+.015,on-.01),(h-.04,yu+.015,ar+.01),(-h+.04,yu+.015,ar+.01)],uv,'vitrin')); return g
+def ayakli(sg):
+    g=[]
+    for k,(z,ax) in enumerate(((.16,-12),(-.16,12))):
+        g.append(rbox(.62,.98,.03,.008,1,'demir').rot('x',ax).move(0,.50,z))
+    q=dort([(-.28,-.10,.02),(.28,-.10,.02),(.28,.12,.02),(-.28,.12,.02)],atlas(sg,.01,.03,.99,.97),'tabela').rot('x',-12).move(0,.72,.16); g.append(q); return g
+def masa(r):
+    g=[rbox(.68,.03,.68,.012,1,r.choice(['bez2','bez3','g_ahsap'])).move(0,.72,0)]+[rbox(.035,.71,.035,.005,1,'demir').move(x,.355,z) for x in(-.29,.29) for z in(-.29,.29)]
+    for i in range(3): x,z=r.uniform(-.22,.22),r.uniform(-.22,.22); g+= [revolve([(0,.045),(.006,.052),(.01,.03)],12,'y','canak').move(x,.735,z),revolve([(0,.018),(.03,.017),(.07,.026),(.071,1e-4)],10,'y','saksi').move(x,.743,z)]
+    return g
 def patch_v(w,h,k):
     u=(k%4)/4;v=1-(k//4+1)/2; return orient(Mesh([[-w/2,-h/2,0],[w/2,-h/2,0],[w/2,h/2,0],[-w/2,h/2,0]],np.tile([0,0,1.],(4,1)),[[0,1,2],[0,2,3]],[[u+.25,v],[u,v],[u,v+.5],[u+.25,v+.5]],'levha'))
 G_w=[]
