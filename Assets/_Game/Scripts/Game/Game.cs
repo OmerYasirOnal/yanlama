@@ -41,7 +41,8 @@ namespace Yanlama
         public bool inGarage = true, paused;
         Transform holder;
         public CarSave Car => data.cars.Find(c => c.id == data.car);
-        public float drift, combo = 1, comboT, driftTime, lastBank, bankT;
+        public float drift, combo = 1, comboT, lastBank, bankT;
+        public readonly Zincir zincir = new();
         public int lastMoney;
         public string toast;
         public float toastT;
@@ -166,6 +167,7 @@ namespace Yanlama
                     drift = 0;
                     combo = 1;
                     comboT = 0;
+                    zincir.Bitir();
                     Say("Çarptın, yanlama yandı");
                 }
             };
@@ -283,11 +285,12 @@ namespace Yanlama
             {
                 drift = 0;
                 combo = 1;
+                zincir.Bitir();
                 return;
             }
 
             int s = Mathf.RoundToInt(drift * combo);
-            int m = Mathf.RoundToInt(s * Ekonomi.PuanPara);
+            int m = Ekonomi.Para(s);
             data.money += m;
             data.totalDrift += s;
             if (s > Car.bestDrift)
@@ -302,7 +305,7 @@ namespace Yanlama
             bankT = 2.6f;
             drift = 0;
             combo = 1;
-            driftTime = 0;
+            zincir.Bitir();
         }
 
         void Update()
@@ -315,7 +318,8 @@ namespace Yanlama
             aud.inside = cams.Inside;
             if (inGarage || paused)
                 return;
-            float sp = Mathf.Abs(phys.speed), a = Mathf.Abs(phys.driftAngle);
+            // sp gövdenin gerçek hızı: derin yanlamada ileri hız küçülür, puan bu yüzden düşmesin
+            float sp = phys.rb.linearVelocity.magnitude, a = Mathf.Abs(phys.driftAngle);
             var pos = phys.transform.position;
             float d = Vector3.Distance(pos, lastPos);
             lastPos = pos;
@@ -331,16 +335,20 @@ namespace Yanlama
                 }
             }
 
-            bool on = a > 11 && sp > 5.5f && phys.Grounded >= 3 && phys.gear > 0;
+            bool on = Ekonomi.Yanliyor(a, sp) && phys.Grounded >= 3 && phys.gear > 0;
             if (on)
             {
-                driftTime += dt;
-                drift += Ekonomi.Puan(dt, a, sp);
-                combo = Ekonomi.Carpan(driftTime);
-                comboT = 1.5f;
+                drift += zincir.Kay(dt, phys.driftAngle, sp);
+                combo = zincir.carpan;
+                comboT = Ekonomi.ZincirSuresi;
             }
-            else if (drift > 0 && (comboT -= dt) < 0)
-                Bank();
+            else
+            {
+                zincir.Dinlen(dt);
+                if (drift > 0 && (comboT -= dt) < 0)
+                    Bank();
+            }
+
             if (pos.y < -40 || (phys.transform.up.y < .2f && sp < .6f && (flip += dt) > 2.5f))
             {
                 flip = 0;

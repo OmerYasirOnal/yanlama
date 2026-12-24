@@ -196,7 +196,8 @@ namespace Yanlama
             v.Apply(v.spec, s);
         }
 
-        public int RepairCost() => save == null ? 0 : Mathf.RoundToInt((save.dmg[3] * 900 + save.dmg[0] * 3500 + save.dmg[2] * 1200 + Mathf.Abs(save.dmg[1]) * 400) * (1 + CarSpec.Get(save.id).price / 60000f) / 10) * 10;
+        public int RepairCost() => save == null ? 0 : Ekonomi.Tamir(save);
+
         void OnCollisionEnter(Collision c) => Col(c);
         void OnCollisionStay(Collision c)
         {

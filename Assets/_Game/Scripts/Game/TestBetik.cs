@@ -18,6 +18,9 @@ namespace Yanlama
     ///   kalite 0..2                 Akıcı, Dengeli, En iyi
     ///   duzey 0..2                  Kolay, Dengeli, Simülasyon
     ///   sekme 0..4 / odak 0..5      garaj ekranının sekmesi / garaj kamerasının baktığı yer
+    ///   tikla Satın al              ekranda görünen, yazısı böyle başlayan ilk düğmeye basar
+    ///   tamirhane 0 -0.05           garaj ayarı (Tn sırası), kaydırıcıyla aynı yoldan
+    ///   para 1500 / parca 1 2       cepteki para / parçanın kademesi (Up sırası)
     ///   kamera 0..4                 oyunun kendi kameraları
     ///   bak x y z  hx hy hz [açı]   arabaya göre kamera yeri ve bakılan nokta (metre; z ileri, x sağ), arabayla gider
     ///   dunya x y z yön eğim [açı]  dünyada sabit kamera; y yerine +1.6 yazılırsa zeminden yükseklik
@@ -98,6 +101,19 @@ namespace Yanlama
                 case "sekme":
                     G.ui.SendMessage("Tab", I(a[1]));
                     return Kare(2);
+                case "tikla":
+                    Tikla(string.Join(" ", a.Skip(1)));
+                    return Kare(2);
+                case "tamirhane":
+                    G.ui.AyarDegis(I(a[1]), F(a[2]));
+                    return null;
+                case "para":
+                    G.data.money = I(a[1]);
+                    return null;
+                case "parca":
+                    G.Car.up[I(a[1])] = I(a[2]);
+                    G.Refresh();
+                    return null;
                 case "odak":
                     G.cams.Focus(I(a[1]));
                     return null;
@@ -153,6 +169,24 @@ namespace Yanlama
                 default:
                     throw new Exception("bilinmeyen komut");
             }
+        }
+
+        static void Tikla(string yazi)
+        {
+            static bool Gorunur(VisualElement e)
+            {
+                for (; e != null; e = e.parent)
+                    if (e.resolvedStyle.display == DisplayStyle.None)
+                        return false;
+                return true;
+            }
+
+            var b = G.ui.doc.rootVisualElement.Query<Button>().ToList().Find(q => q.text.StartsWith(yazi) && Gorunur(q));
+            if (b == null)
+                throw new Exception("ekranda böyle bir düğme yok");
+            using var e = NavigationSubmitEvent.GetPooled();
+            e.target = b;
+            b.SendEvent(e);
         }
 
         static Vector3 V(string[] a, int i) => new(F(a[i]), F(a[i + 1]), F(a[i + 2]));
