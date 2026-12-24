@@ -4,11 +4,11 @@
 .kara { -unity-font: resource("UI/BarlowCondensed-BlackItalic"); -unity-font-definition: none; }
 Label { margin: 0; padding: 0; }
 .golge { text-shadow: 0 2px 8px rgba(0,0,0,0.65); }
-.panel { background-color: rgba(13,14,16,0.86); border-radius: 6px; padding: 18px 20px; }
-.soluk { color: rgb(158,160,164); font-size: 18px; white-space: normal; }
+.panel { background-color: rgb(19,20,23); border-radius: 6px; padding: 18px 20px; }
+.soluk { color: rgb(172,174,178); font-size: 20px; white-space: normal; }
 .vurgu { color: rgb(255,106,43); }
 .baslik { font-size: 34px; -unity-font: resource("UI/BarlowCondensed-Bold"); -unity-font-definition: none; }
-.grup { font-size: 17px; color: rgb(255,106,43); margin-top: 16px; margin-bottom: 4px; -unity-font: resource("UI/BarlowCondensed-SemiBold"); -unity-font-definition: none; }
+.grup { font-size: 21px; color: rgb(172,174,178); margin-top: 18px; margin-bottom: 4px; -unity-font: resource("UI/BarlowCondensed-SemiBold"); -unity-font-definition: none; }
 Button { background-color: rgba(255,255,255,0.07); border-width: 0; border-radius: 4px; color: rgb(238,238,234); font-size: 21px; padding: 9px 16px; margin: 3px; transition: background-color 0.12s, color 0.12s; -unity-font: resource("UI/BarlowCondensed-SemiBold"); -unity-font-definition: none; }
 Button:hover { background-color: rgba(255,255,255,0.17); }
 Button:active { background-color: rgba(255,106,43,0.55); }
@@ -20,14 +20,14 @@ Button:disabled { opacity: 0.42; }
 .satir { flex-direction: row; align-items: center; }
 .ara { justify-content: space-between; }
 .sar { flex-wrap: wrap; }
-.kart { background-color: rgba(255,255,255,0.05); border-radius: 5px; padding: 12px 14px; margin-bottom: 8px; }
+.kart { background-color: rgb(38,40,44); border-radius: 5px; padding: 12px 14px; margin-bottom: 8px; }
 .kutu { width: 40px; height: 40px; border-radius: 20px; margin: 4px; border-width: 2px; border-color: rgba(255,255,255,0.25); padding: 0; }
 .kutu-secili { border-color: rgb(255,106,43); border-width: 4px; }
 .cubuk { height: 5px; background-color: rgba(255,255,255,0.16); border-radius: 2px; overflow: hidden; }
 .cubuk-ic { height: 5px; background-color: rgb(255,106,43); }
 Slider { margin: 2px 0 0 0; height: 24px; }
 Slider .unity-base-slider__tracker { height: 4px; background-color: rgba(255,255,255,0.20); border-width: 0; border-radius: 2px; }
-Slider .unity-base-slider__dragger { width: 14px; height: 22px; background-color: rgb(255,106,43); border-width: 0; border-radius: 3px; margin-top: -9px; top: 10px; }
+Slider .unity-base-slider__dragger { width: 14px; height: 22px; background-color: rgb(238,238,234); border-width: 0; border-radius: 3px; margin-top: -9px; top: 10px; }
 Slider .unity-base-slider__dragger-border { border-width: 0; background-color: rgba(0,0,0,0); }
 Slider:disabled { opacity: 0.35; }
 ScrollView { flex-grow: 1; flex-shrink: 1; }
@@ -39,3 +39,19 @@ ScrollView { flex-grow: 1; flex-shrink: 1; }
 .tus { background-color: rgba(255,255,255,0.14); border-radius: 4px; padding: 3px 11px; min-width: 40px; -unity-text-align: middle-center; margin-right: 12px; font-size: 20px; }
 .isaret { background-color: rgba(255,255,255,0.10); border-radius: 3px; padding: 2px 9px; font-size: 17px; margin-right: 6px; color: rgba(238,238,234,0.40); }
 .yan { background-color: rgb(255,196,64); color: rgb(20,16,8); }
+.sekme { background-color: rgb(19,20,23); font-size: 23px; padding: 10px 15px; margin: 0 4px 0 0; }
+.sekme:hover { background-color: rgb(60,62,66); }
+.sekme.secili { background-color: rgb(255,106,43); }
+.kucuk { background-color: rgba(19,20,23,0.97); color: rgb(190,192,196); font-size: 20px; padding: 7px 12px; margin: 0 3px 0 0; }
+.kucuk:hover { background-color: rgb(60,62,66); }
+.acik { background-color: rgb(238,238,234); color: rgb(18,18,20); }
+.acik:hover { background-color: rgb(255,255,255); }
+.al { background-color: rgb(226,226,222); color: rgb(18,18,20); }
+.al:hover { background-color: rgb(255,255,255); }
+.pahali { background-color: rgba(255,255,255,0.05); color: rgb(146,148,152); }
+.sonuk { opacity: 0.4; }
+.kazanc { color: rgb(150,214,158); font-size: 20px; }
+.tikla:hover { background-color: rgb(54,57,62); }
+.kart-secili { background-color: rgb(50,53,58); border-left-width: 4px; border-left-color: rgb(255,106,43); }
+.kademe { width: 24px; height: 7px; margin-left: 4px; border-radius: 3px; background-color: rgba(255,255,255,0.18); }
+.kademe-dolu { background-color: rgb(238,238,234); }
