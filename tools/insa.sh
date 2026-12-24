@@ -1,6 +1,6 @@
 #!/bin/zsh
 # Oyunu koddan yeniden kurar. Bu kopyanın Unity'si açık olmalı (tools/unity.sh ac).
-#   insa.sh sahne       ayar, mahalle, arabalar, efektler, garaj ve oyun (yaklaşık 20 sn)
+#   insa.sh sahne       ayar, arabalar, efektler, mahalle, garaj ve oyun (yaklaşık 20 sn)
 #   insa.sh ayar | mahalle | arabalar | efekt | garaj     yalnız o adım
 #   insa.sh uygulama    Builds/Yanlama.app
 S=${0:A}; cd ${S:h} || exit 1
@@ -23,7 +23,7 @@ paylasilan() {
   SIRA_SN=1500 sira_al 2 || exit 1
 }
 case $1 in
-  sahne) ayar; mahalle; arabalar; efekt; garaj ;;
+  sahne) ayar; arabalar; efekt; mahalle; garaj ;;   # park etmiş arabalar sahneye girsin diye arabalar önce
   ayar|mahalle|arabalar|efekt|garaj) $1 ;;
   uygulama) paylasilan; adim uygulama "return $E.GameScene.Player();" 1500 ;;
   *) sed -n '2,5p' $S | sed 's/^# //'; exit 1 ;;
