@@ -29,5 +29,5 @@ case $1 in
   $P/tools/u.sh e 'UnityEditor.EditorApplication.delayCall += () => UnityEditor.EditorApplication.Exit(0); return 1;' 15 >/dev/null 2>&1
   for i in {1..40}; do canli $p || break; sleep .5; done; canli $p && kill $p; for i in {1..20}; do canli $p || break; sleep .5; done
   if canli $p; then echo "KAPANMADI pid $p"; exit 1; fi; [ -n "$d" ] && sil $d $p; echo "kapandı" ;;
- *) gir; temizle; cik; for d in $L/unity-*(N/); do echo "${d:t} pid $(cat $d/pid 2>/dev/null) $(cat $d/yer 2>/dev/null)"; done; echo "sınır $N, bekleyen $(ls $L/unity-bilet-*(N.) 2>/dev/null | grep -c .)" ;;
+ *) gir; temizle; cik; for d in $L/unity-*(N/); do echo "${d:t} pid $(cat $d/pid 2>/dev/null) $(cat $d/yer 2>/dev/null)"; done; b=($L/unity-bilet-*(N.)); echo "sınır $N, bekleyen ${#b}" ;;
 esac
