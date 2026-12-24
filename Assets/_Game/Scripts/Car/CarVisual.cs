@@ -44,7 +44,9 @@ namespace Yanlama
         float aR, aS, aT, aB;
         Vector3 shiftV;
         public Vector3 Eye => new(meta.eye[0], meta.eye[1], meta.eye[2]);
-        public bool lights, highBeam, hazard, headBroken;
+        public bool lights, highBeam, hazard;
+        /// Kırılan far: 0 sol, 1 sağ.
+        public readonly bool[] headOff = new bool[2];
         bool built;
         public static readonly string[] RimNames = {"Sac jant", "Yıldız", "Örgü", "Altı kol"};
         public static readonly string[] Finish = {"Metalik", "Düz", "Mat", "İnci", "Krom"};
@@ -168,7 +170,7 @@ namespace Yanlama
                 if (!m)
                     continue;
                 var n = m.name;
-                if (n is "paint" or "kit" or "rim" or "rimlip" or "caliper" or "glass" or "bulb_head" or "tail_red" or "tail_white" or "tail_amber" or "neon" or "radio" or "valvecover" || n.StartsWith("gauge"))
+                if (n is "paint" or "kit" or "rim" or "rimlip" or "caliper" or "glass" or "bulb_head" or "bulb_head_l" or "tail_red" or "tail_white" or "tail_amber" or "neon" or "radio" or "valvecover" || n.StartsWith("gauge"))
                 {
                     if (!inst.TryGetValue(n, out var q))
                     {
@@ -338,8 +340,9 @@ namespace Yanlama
         {
             bool night = lights;
             float hz = hazard && Time.time % .8f < .4f ? 1 : 0;
-            float hb = headBroken ? 0 : 1;
-            Em(Mat("bulb_head"), new Color(1, .93f, .80f), night ? (highBeam ? 90000 : 42000) * hb : 0);
+            float bulb = night ? highBeam ? 90000 : 42000 : 0;
+            Em(Mat("bulb_head_l"), new Color(1, .93f, .80f), headOff[0] ? 0 : bulb);
+            Em(Mat("bulb_head"), new Color(1, .93f, .80f), headOff[1] ? 0 : bulb);
             Em(Mat("tail_red"), new Color(1, .06f, .03f), brk ? 5200 : night ? 700 : 0);
             Em(Mat("tail_white"), Color.white, rev ? 2600 : 0);
             Em(Mat("tail_amber"), new Color(1, .5f, .05f), hz * 4000);
@@ -348,9 +351,10 @@ namespace Yanlama
                 clr = true;
             }
 
-            foreach (var h in head)
+            for (int i = 0; i < 2; i++)
             {
-                h.enabled = night && hb > 0;
+                var h = head[i];
+                h.enabled = night && !headOff[i];
                 h.intensity = highBeam ? 24000 : 9500;
                 h.transform.localRotation = Quaternion.Euler(highBeam ? .2f : 2.6f, h.transform.localPosition.x < 0 ? -1.5f : 1.5f, 0);
             }

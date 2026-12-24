@@ -32,6 +32,7 @@ namespace Yanlama.EditorTools
         {
             Mk("duman", "ParticleLitSoft", "duman_d", Color.black, 0);
             Mk("iz", "ParticleLit", "iz_d", Color.black, 0);
+            Mk("siyrik", "ParticleLit", "siyrik_d", Color.black, 0);
             Mk("kivilcim", "ParticleUnlit", "parilti_d", new Color(1, .55f, .18f) * 60000, 1);
             Mk("alev", "ParticleUnlit", "duman_d", new Color(1, .42f, .12f) * 30000, 1);
             AssetDatabase.SaveAssets();

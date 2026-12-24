@@ -100,7 +100,7 @@ def inside(k):
     q=grid(P,'doorcard%d'%st); q=q if q.n[:,0].mean()<0 else orient(q.flip()); mid=np.abs(q.v[:,1]-(fy+.455))<.075; ins=clip(q,np.abs(q.v[:,1]-(fy+.46)),True,.07); ins.mat=fab; q=clip(q,np.abs(q.v[:,1]-(fy+.46)),False,.07); led=np.array([[P[-1,j]+[t*.05,.0,0] for j in range(len(zs))] for t in(0,1)]); l=grid(led,'dashlow%d'%st); l=l if l.n[0,1]>0 else orient(l.flip()); dc=[q,ins,l]
     zh=ez+.40; xh=float(min(b.half(np.array([zh]),np.array([.7]))[0]-.075,p['gb']-.045)); dc+= [rbox(.018,.030,.10,.006,2,'black').move(xh-.004,fy+.46,zh),rbox(.012,.014,.07,.004,2,'chrome').move(xh-.016,fy+.46,zh)]
     if st!=2: dc+=[cyl(.020,.018,20,'x','black',.004).move(xh-.008,fy+.27,zh-.12),tube([(xh-.018,fy+.27,zh-.12),(xh-.028,fy+.30,zh-.07),(xh-.030,fy+.32,zh-.035)],.006,8,'chrome'),cyl(.011,.028,14,'x','black',.004).move(xh-.040,fy+.32,zh-.035)]
-    dc.append(cyl(.070,.010,30,'x','black',.003).move(xh-.004,fy+.13,zh+.02)); o+=[both(q) for q in dc]
+    dc.append(cyl(.070,.010,30,'x','black',.003).move(xh-.004,fy+.13,zh+.02)); N.append(('interior/kapi',(0,0,0),[both(q) for q in dc]))
     # tavan döşemesi ve direkler (cam boşlukları açık)
     sk=polygonize(b,(0,.90,p['rwb'][0]-.05),(.90,1.45,zc+.10),.018,half=True,relax=2); sk=clip(sk,sk.v[:,1],False,p['cowl'][1]+.012)
     f=np.maximum(sdpoly(sk.v[:,0],sk.v[:,1],p['ws'],.035),.02-sk.v[:,2]); sk=clip(sk,f,False,-.019); f=np.maximum(sdpoly(sk.v[:,0],sk.v[:,1],p['rw'],.045),sk.v[:,2]+.62); sk=clip(sk,f,False,-.019)
@@ -129,9 +129,18 @@ def engine(b,p,k):
     t=[]; tx,ty_,tz=-.30,hy-.20,z1-.05; t.append(torus(.050,.024,36,12,'z','alu').move(tx,ty_,tz+.05)); t.append(revolve([(.02,.074),(.035,.060),(.05,.034),(.075,.032),(.09,.036)],32,'z','alu').move(tx,ty_,tz+.05)); t.append(torus(.046,.026,36,12,'z','rusty').move(tx,ty_,tz-.04)); t.append(cyl(.030,.10,24,'z','castiron',.006).move(tx,ty_,tz)); t.append(cyl(.032,.004,20,'z','void').move(tx,ty_,tz+.142))
     fz=p['front'][1][1]-.13; t.append(rbox(.74,.17,.055,.008,2,'alu').move(0,.315,fz)); t.append(rbox(.60,.155,.060,.002,1,'radcore').move(0,.315,fz)); t.append(tube([(tx+.06,ty_+.05,tz+.05),(tx-.02,ty_+.03,tz+.18),(tx-.08,.40,zr+.03),(-.42,.33,fz-.03)],.030,16,'alu')); t.append(tube([(.42,.33,fz-.03),(.44,.42,zr+.02),(.36,hy-.06,zr-.10),(.30,hy-.05,z1+.03)],.032,16,'alu')); t.append(tube([(.43,.40,zr+.0),(.425,.45,zr-.01)],.037,16,'hose_red')); t.append(cyl(.026,.07,20,'y','caliper',.006).move(.37,hy-.02,zr-.08))
     return [('engine',(0,hy-.2,z0),o),('engine_na',(0,hy,z1),na),('kit_turbo',(0,0,0),t)]
+def sol_ampul(n):
+    """Sol farın ampulü ayrı malzeme: farlar tek tek kırılıp sönebilsin."""
+    ad,piv,ms,*ex=n; o=[]
+    for m in ms:
+        if m is None or m.mat!='bulb_head': o.append(m); continue
+        x=m.v[m.f].mean(1)[:,0]
+        for f,mat in((m.f[x>=0],'bulb_head'),(m.f[x<0],'bulb_head_l')):
+            if len(f): q=m.copy(mat); q.f=f; o.append(q.compact())
+    return (ad,piv,o,*ex)
 if __name__=='__main__':
     import car_parts,sys,time,multiprocessing as mp
     def one(k):
-        t=time.time(); c=car_parts._run(k); N,I=inside(k); p=c.p; n=save(f'out/car_{k}.ymesh',c.nodes+N,{'title':p['title'],'axF':p['axF'],'axR':p['axR'],'tyreR':p['tyreR'],'track':p['track'],'archR':p['archR'],'eye':list(I['eye'])}); return k,n,len(c.nodes+N),round(time.time()-t,1)
+        t=time.time(); c=car_parts._run(k); N,I=inside(k); c.nodes=[sol_ampul(q) for q in c.nodes]; p=c.p; n=save(f'out/car_{k}.ymesh',c.nodes+N,{'title':p['title'],'axF':p['axF'],'axR':p['axR'],'tyreR':p['tyreR'],'track':p['track'],'archR':p['archR'],'eye':list(I['eye'])}); return k,n,len(c.nodes+N),round(time.time()-t,1)
     with mp.get_context('fork').Pool(3) as q:
         for r in q.imap_unordered(one,sys.argv[1:] or list(SPECS)): print(r)
