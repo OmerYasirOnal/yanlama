@@ -68,7 +68,7 @@ namespace Yanlama
         /// Elin tekeri döndürme hızı, derece/sn (direksiyonda yaklaşık 1400: ustanın savurduğu hız).
         const float ElHizi = 110;
         /// Yanlamada el: açı farkına, savrulma hızına ve savrulmayı önceden görmeye verdiği karşılık.
-        const float ElFark = .5f, ElSonum = .1f, ElOngoru = .12f;
+        const float ElFark = .5f, ElSonum = .12f, ElOngoru = .12f;
         /// Tam tuşun istediği yanlama açısı. Araba bunun 5-10 derece altında oturur.
         const float YanAci = 43, YanAciKolay = 34;
         /// Hızlı giderken tam tuşun istediği lastik kayması, tutunma tepesine oranı.
