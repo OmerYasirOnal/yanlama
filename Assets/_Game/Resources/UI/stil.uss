@@ -60,3 +60,6 @@ ScrollView { flex-grow: 1; flex-shrink: 1; }
 .harita { width: 210px; height: 210px; border-radius: 105px; overflow: hidden; background-color: rgba(15,17,19,0.82); }
 .lastik { width: 26px; height: 50px; border-radius: 6px; }
 .ozet { position: absolute; bottom: 24px; left: 500px; right: 390px; max-width: 760px; align-self: center; }
+.hedef { padding: 9px 20px 13px 20px; margin-top: 6px; }
+.koyu { background-color: rgb(19,20,23); padding: 14px 20px; }
+.koyu:hover { background-color: rgb(60,62,66); }

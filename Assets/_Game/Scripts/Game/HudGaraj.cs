@@ -63,7 +63,7 @@ namespace Yanlama
 
             var bt = E("satir", gar);
             Abs(bt, null, null, Kenar, 24);
-            pist = B("Drift alanı", () => Cik(true), bt);
+            pist = B("Drift alanı", () => Cik(true), bt, "koyu");
             pist.style.fontSize = 26;
             sur = B("SÜR", () => Cik(false), bt, "ana");
 
@@ -86,16 +86,15 @@ namespace Yanlama
             money2.style.fontSize = 44;
             money2.style.unityTextAlign = TextAnchor.MiddleRight;
 
-            hedefG = E("", right);
+            hedefG = E("panel hedef", right);
             hedefGYazi = L("", "sb golge", hedefG);
-            hedefGYazi.style.unityTextAlign = TextAnchor.MiddleRight;
-            var c = E("cubuk", hedefG);
+                        var c = E("cubuk", hedefG);
             c.style.marginTop = 4;
             hedefGDolu = E("cubuk-ic", c);
             hedefGDolu.style.backgroundColor = Soguk;
 
             var k = E("panel", right);
-            k.style.marginTop = 12;
+            k.style.marginTop = 6;
             kartAd = L("", "baslik", k);
             string[] ad = {"Güç", "Tork", "Ağırlık", "0-100", "Turbo"};
             for (int i = 0; i < ad.Length; i++)
