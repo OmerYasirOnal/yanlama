@@ -62,13 +62,13 @@ namespace Yanlama
         float autoT;
         bool reverseArm;
         static readonly float[] Ang = {-58, -30, 0, 30, 58};
-        float kesiciT, dusmeT;
+        float kesiciT, dusmeT, elT;
         float kayma, derin, kaymaHizi, tepeAci;
         Vector3 gidis;
         /// Elin tekeri döndürme hızı, derece/sn (direksiyonda yaklaşık 1400: ustanın savurduğu hız).
         const float ElHizi = 110;
         /// Yanlamada el: açı farkına, savrulma hızına ve savrulmayı önceden görmeye verdiği karşılık.
-        const float ElFark = .8f, ElSonum = .2f, ElOngoru = .14f;
+        const float ElFark = .5f, ElSonum = .1f, ElOngoru = .12f;
         /// Tam tuşun istediği yanlama açısı. Araba bunun 5-10 derece altında oturur.
         const float YanAci = 43, YanAciKolay = 34;
         /// Hızlı giderken tam tuşun istediği lastik kayması, tutunma tepesine oranı.
@@ -285,7 +285,7 @@ namespace Yanlama
             {
                 // yardımsız: el direksiyonu çevirir, bırakınca kaster tekerleri gidilen yöne döndürür
                 float el = yon * Mathf.Lerp(max, max * .62f, Mathf.InverseLerp(8, 45, Mathf.Abs(speed)));
-                target = el + serbest * .92f * (1 - Mathf.Abs(yon));
+                target = el + serbest * (1 - Mathf.Abs(yon));
             }
 
             // park hızında yön tuşu doğrudan teker açısıdır
@@ -465,7 +465,8 @@ namespace Yanlama
             float ileri = Mathf.Abs(speed) * birim;
             float teker = Mathf.Abs(W[2].omega + W[3].omega) * .5f * 9.55f;
             bool yan = Mathf.Abs(driftAngle) > 14;
-            bool kayiyor = yan || Mathf.Max(W[2].slip, W[3].slip) > .25f;
+            elT = inHand > .5f ? .8f : elT - Time.fixedDeltaTime; // el freninden sonra gazla yanlamaya girilecek, vites kalsın
+            bool kayiyor = yan || elT > 0 || Mathf.Max(W[2].slip, W[3].slip) > .25f;
 
             if (gear < live.gears.Length && inHand < .5f)
             {
