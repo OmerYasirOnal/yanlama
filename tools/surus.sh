@@ -1,7 +1,7 @@
 #!/bin/zsh
 # surus.sh                                     Sürüş hedef tablosu: Unity AÇMADAN, gerçek CarPhysics.cs ile, birkaç saniye.
 # surus.sh kisa                                Aynı tablo, parça taraması olmadan
-# surus.sh iz poyraz+ 1 tut|gaz|gecis|birak|duz   Tek sürüşün zaman izi ("+" modifiyeli; düzey 0 Kolay, 1 Dengeli, 2 Simülasyon)
+# surus.sh iz poyraz+ 1 tut|gaz|gecis|birak|duz|viraj   Tek sürüşün zaman izi ("+" modifiyeli; düzey 0 Kolay, 1 Dengeli, 2 Simülasyon)
 # Düz zeminde sürer; son sözü yine oyundaki deneme (tools/dene.sh) söyler.
 P=${0:A:h:h}
 U=/Applications/Unity/Hub/Editor/$(awk '/^m_EditorVersion:/{print $2}' $P/ProjectSettings/ProjectVersion.txt)/Unity.app/Contents/Resources/Scripting

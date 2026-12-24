@@ -62,6 +62,7 @@ namespace Yanlama
         float autoT;
         bool reverseArm;
         static readonly float[] Ang = {-58, -30, 0, 30, 58};
+        float kesiciT, dusmeT;
         float kayma, derin, kaymaHizi, tepeAci;
         Vector3 gidis;
         /// Elin tekeri döndürme hızı, derece/sn (direksiyonda yaklaşık 1400: ustanın savurduğu hız).
@@ -258,7 +259,9 @@ namespace Yanlama
 
                 // normal dönüş: tam tuş lastiği tutunma tepesinde tutar, tuş bırakılınca direksiyon düzelir
                 float hizli = Mathf.InverseLerp(18, 28, speed);
-                float birak = Mathf.InverseLerp(1.5f, 6, Mathf.Abs(aci)) * (1 - Mathf.Abs(yon));
+                // düz giderken direksiyon bırakılıysa arabayı lastik düzeltir; arka patinajdayken el erken karşılar
+                float patinaj = Mathf.InverseLerp(.08f, .25f, Mathf.Max(W[2].slip, W[3].slip));
+                float birak = Mathf.InverseLerp(Mathf.Lerp(1.5f, .2f, patinaj), Mathf.Lerp(6, 2, patinaj), Mathf.Abs(aci)) * (1 - Mathf.Abs(yon));
                 float kaymaPayi = yon * tepeAci * Mathf.Lerp(1, HizliPay, hizli);
                 float donus = serbest * Mathf.Clamp01(Mathf.Abs(yon) * 2 + birak) + kaymaPayi - aci * .3f * birak;
 
@@ -434,28 +437,62 @@ namespace Yanlama
             }
 
             holdUp -= dt;
-            if (real.autoGear && !shifting && gear > 0)
-            { // otomatik vites: hız üzerinden karar verir, patinajda vites atlamaz
-                float gs = Mathf.Abs(speed) / tyreR * 9.55f;
-                bool sliding = Mathf.Abs(driftAngle) > 14;
-                float ur = Mathf.Lerp(live.redline * .42f, live.redline * .97f, Mathf.Clamp01(inThr * 1.1f));
-                float wheelRpm = gs * Ratio(gear);
-                if (gear < live.gears.Length && holdUp < 0 && ((wheelRpm > ur && !sliding) || (rpm > live.redline * .995f && wheelRpm > live.redline * .60f)))
-                    Shift(1);
-                else if (gear > 1 && holdUp < 0)
-                {
-                    float dn = gs * Ratio(gear - 1);
-                    float kick = Mathf.Lerp(live.redline * .26f, live.redline * .74f, inThr * inThr);
-                    if (dn < kick)
-                        Shift(-1);
-                }
-            }
+            kesiciT = Mathf.Max(0, kesiciT + (limiterCut || rpm > live.redline * .985f ? dt : -dt * .5f));
+            if (real.autoGear && !shifting && gear > 0 && holdUp < 0)
+                OtomatikVites();
 
             // turbo: egzoz akışı türbini döndürür
             float flow = Mathf.Clamp01(rpm / live.redline) * thr;
             float tgt = live.turbo ? live.boostMax * Mathf.SmoothStep(0, 1, Mathf.InverseLerp(live.spoolRpm * .55f, live.spoolRpm * 1.12f, rpm)) * Mathf.Clamp01(thr * 1.25f - .1f) : 0;
             float tau = live.lag * (tgt > boost ? Mathf.Lerp(1.6f, .55f, flow) : .35f);
             boost += (tgt - boost) * (1 - Mathf.Exp(-dt / Mathf.Max(.02f, tau)));
+        }
+
+        /// Tutunurken vitesi yer hızı seçer. Kayarken vites tutulur: kesicide kalırsa bir üste geçer,
+        /// teker devri iyice düşerse bir alta iner, 15 km/sa üstünde bire düşmez.
+        void OtomatikVites()
+        {
+            float birim = 9.55f / tyreR;
+            float yer = Vector3.ProjectOnPlane(rb.linearVelocity, Vector3.up).magnitude * birim;
+            float ileri = Mathf.Abs(speed) * birim;
+            float teker = Mathf.Abs(W[2].omega + W[3].omega) * .5f * 9.55f;
+            bool yan = Mathf.Abs(driftAngle) > 14;
+            bool kayiyor = yan || Mathf.Max(W[2].slip, W[3].slip) > .25f;
+
+            if (gear < live.gears.Length && inHand < .5f)
+            {
+                float tamGaz = live.VitesDevri(gear);
+                float yukari = Mathf.Lerp(live.redline * .42f, tamGaz, Mathf.Clamp01(inThr * 1.1f));
+                bool sirasi = !kayiyor && ileri * Ratio(gear) > yukari;
+                float enAz = gear == 1 ? .20f : .30f; // üst viteste motor boğulacaksa kesicide bekler
+                // düz kalkışta patinaj birinci viteste biter: erken yükseltmek arabayı yavaşlatır
+                bool doydu = yan || ileri * Ratio(gear) > tamGaz * .95f || kesiciT > 1;
+                bool kesicide = doydu && kesiciT > .12f && yer * Ratio(gear + 1) > live.redline * enAz;
+                if (sirasi || kesicide)
+                {
+                    Shift(1);
+                    dusmeT = kesicide ? 1.2f : 0;
+                    kesiciT = 0;
+                    return;
+                }
+            }
+
+            dusmeT -= Time.fixedDeltaTime;
+            if (gear < 2 || dusmeT > 0)
+                return;
+            if (kayiyor)
+            {
+                bool izin = gear > 2 || yer < 15 / 3.6f * birim;
+                if (izin && teker * Ratio(gear - 1) < live.redline * .62f)
+                    Shift(-1);
+            }
+            else
+            {
+                // alt vitesin devri, o vitesten çıkılan devrin epey altında kalmalı ki vites gidip gelmesin
+                float asagi = Mathf.Lerp(live.redline * .26f, live.VitesDevri(gear - 1) * .78f, inThr * inThr);
+                if (ileri * Ratio(gear - 1) < asagi)
+                    Shift(-1);
+            }
         }
 
         float brakeIn;
@@ -709,6 +746,12 @@ namespace Yanlama
                 var w = W[i];
                 float dr = i == 2 ? dT0 : i == 3 ? dT1 : 0;
                 float b = brakeIn * (w.front ? live.brakeF : live.brakeR) * .5f;
+                if (real.abs)
+                { // ABS basıncı lastiğin o andaki yükünün taşıyabildiğinin hemen üstünde tutar: güçlü fren fazladan kilitlemez
+                    float tutar = w.fz * tyreR * (w.front ? live.muF : live.muR) * real.grip * w.muSurf;
+                    b = Mathf.Min(b, tutar * 1.05f);
+                }
+
                 if (real.abs && brakeIn > .05f && Mathf.Abs(w.vx) > 2.5f)
                 {
                     if (w.sx * Mathf.Sign(w.vx) < -.13f)
