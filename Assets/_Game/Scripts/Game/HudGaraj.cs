@@ -389,14 +389,19 @@ namespace Yanlama
             var d = Up.Defs[u];
             int lv = G.Car.Kademe(u);
             var k = E(u == secParca ? "kart kart-secili tikla" : "kart tikla", list);
-            k.RegisterCallback<ClickEvent>(e =>
+            void Sec()
             {
-                if (e.target is Button)
-                    return;
                 secParca = u;
                 Bak(ParcaBakisi(u));
                 Again();
+            }
+
+            k.RegisterCallback<ClickEvent>(e =>
+            {
+                if (e.target is not Button)
+                    Sec();
             });
+            k.userData = (Action)Sec;
             var h = E("satir ara", k);
             L(d.title, "baslik", h).style.fontSize = 27;
             var sonra = lv < 3 ? Takilinca(u, lv + 1) : null;
@@ -421,7 +426,10 @@ namespace Yanlama
             sol.style.flexShrink = 1;
             L(d.lv[lv + 1], "sb", sol).style.whiteSpace = WhiteSpace.Normal;
             L(Kazanc(u, Simdi(), sonra), "kazanc", sol);
-            B(M(cost), () => ParcaAl(u, lv + 1, cost), r, G.data.money >= cost ? "al" : "pahali").style.flexShrink = 0;
+            B(M(cost), () => ParcaAl(u, lv + 1, cost), r, G.data.money >= cost ? "al kartdugme" : "pahali kartdugme").style.flexShrink = 0;
+            // Kolla ilk basış parçayı gösterir, ikincisi satın alır
+            if (u == secParca)
+                k.userData = (Action)(() => ParcaAl(u, lv + 1, cost));
             if (hedef)
                 L("Hedefin bu", "vurgu sb", k);
             else if (u == secParca)

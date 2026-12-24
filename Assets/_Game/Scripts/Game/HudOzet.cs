@@ -107,14 +107,13 @@ namespace Yanlama
             Show(bakisSerit, true);
         }
 
-        /// Dönüş tuşu basılıyken hemen kapanmasın diye kısa bir bekleme var.
+        /// Kolun tuşları HudKol.cs içinde. Dönüş tuşu basılıyken hemen kapanmasın diye kısa bir bekleme var.
         void OzetTus()
         {
             if (ozet.style.display == DisplayStyle.None || Time.unscaledTime - ozetAcik < .4f)
                 return;
             var k = Keyboard.current;
-            var p = Gamepad.current;
-            if ((k != null && k.anyKey.wasPressedThisFrame) || (p != null && (p.buttonSouth.wasPressedThisFrame || p.buttonEast.wasPressedThisFrame)))
+            if (k != null && k.anyKey.wasPressedThisFrame)
                 OzetKapat();
         }
     }

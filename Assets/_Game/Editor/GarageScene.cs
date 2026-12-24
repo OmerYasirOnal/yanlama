@@ -251,6 +251,17 @@ namespace Yanlama.EditorTools
             ex.fixedExposure.Override(6.9f);
             var fo = prof.Add<Fog>();
             fo.enabled.Override(false);
+            // Zemin ayna değil cilalı beton: yansıma sınırı ona göre aşağıda
+            var ss = prof.Add<ScreenSpaceReflection>();
+            ss.quality.Override(2);
+            var so = new SerializedObject(ss);
+            foreach (var (ad, deger) in new[]{("m_MinSmoothness", .55f), ("m_SmoothnessFadeStart", .75f)})
+            {
+                so.FindProperty(ad + ".m_OverrideState").boolValue = true;
+                so.FindProperty(ad + ".m_Value").floatValue = deger;
+            }
+
+            so.ApplyModifiedPropertiesWithoutUndo();
             var sh = prof.Add<HDShadowSettings>();
             sh.maxShadowDistance.Override(30);
             foreach (var c in prof.components)
