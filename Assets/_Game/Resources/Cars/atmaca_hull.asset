@@ -17,8 +17,8 @@ Mesh:
     firstVertex: 0
     vertexCount: 20
     localAABB:
-      m_Center: {x: 0, y: 0.53, z: -0.0103337765}
-      m_Extent: {x: 0.80648905, y: 0.31, z: 2.11418}
+      m_Center: {x: 0, y: 0.53, z: -0.008583784}
+      m_Extent: {x: 0.80648905, y: 0.31, z: 2.11593}
   m_Shapes:
     vertices: []
     shapes: []
@@ -97,7 +97,7 @@ Mesh:
       format: 0
       dimension: 0
     m_DataSize: 240
-    _typelessdata: d985103fae47613e6ba50640d985103f9a99193f6ba5064011764e3f8fc2753e4788d73f11764e3fc3f5283f4788d73f11764e3f8fc2753e50fae6bf11764e3f5c8f423f50fae6bf412b253fb81e853e09f807c0412b253fa4703d3f09f807c07244483f3d0a573f7856b6bf7244483f3d0a573f0000403fd98510bfae47613e6ba50640d98510bf9a99193f6ba5064011764ebf8fc2753e4788d73f11764ebfc3f5283f4788d73f11764ebf8fc2753e50fae6bf11764ebf5c8f423f50fae6bf412b25bfb81e853e09f807c0412b25bfa4703d3f09f807c0724448bf3d0a573f7856b6bf724448bf3d0a573f0000403f
+    _typelessdata: d985103fae47613ec3de0640d985103f9a99193fc3de064011764e3f8fc2753ef7fad73f11764e3fc3f5283ff7fad73f11764e3f8fc2753e50fae6bf11764e3f5c8f423f50fae6bf412b253fb81e853e09f807c0412b253fa4703d3f09f807c07244483f3d0a573f7856b6bf7244483f3d0a573f0000403fd98510bfae47613ec3de0640d98510bf9a99193fc3de064011764ebf8fc2753ef7fad73f11764ebfc3f5283ff7fad73f11764ebf8fc2753e50fae6bf11764ebf5c8f423f50fae6bf412b25bfb81e853e09f807c0412b25bfa4703d3f09f807c0724448bf3d0a573f7856b6bf724448bf3d0a573f0000403f
   m_CompressedMesh:
     m_Vertices:
       m_NumItems: 0
@@ -151,8 +151,8 @@ Mesh:
       m_BitSize: 0
     m_UVInfo: 0
   m_LocalAABB:
-    m_Center: {x: 0, y: 0.53, z: -0.0103337765}
-    m_Extent: {x: 0.80648905, y: 0.31, z: 2.11418}
+    m_Center: {x: 0, y: 0.53, z: -0.008583784}
+    m_Extent: {x: 0.80648905, y: 0.31, z: 2.11593}
   m_MeshUsageFlags: 0
   m_CookingOptions: 30
   m_BakedConvexCollisionMesh: 
@@ -178,7 +178,7 @@ Mesh:
       - serializedVersion: 1
         m_IndexStart: 0
         m_IndexCount: 0
---- !u!43 &396800653533298998
+--- !u!43 &2732532259359365135
 Mesh:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

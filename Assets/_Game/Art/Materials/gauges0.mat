@@ -56,7 +56,7 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _EmissiveColorMap:
-        m_Texture: {fileID: 2800000, guid: 14d2e5a34eff847b88020466c7066229, type: 3}
+        m_Texture: {fileID: 2800000, guid: 79fe8568b69dd467da5523b3f11e33ea, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _HeightMap:
