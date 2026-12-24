@@ -1,8 +1,8 @@
 #!/bin/zsh
 # Oyunu koddan yeniden kurar. Bu kopyanın Unity'si açık olmalı (tools/unity.sh ac).
-#   kur.sh sahne       ayar, mahalle, arabalar, efektler, garaj ve oyun (yaklaşık 20 sn)
-#   kur.sh ayar | mahalle | arabalar | efekt | garaj     yalnız o adım
-#   kur.sh uygulama    Builds/Yanlama.app
+#   insa.sh sahne       ayar, mahalle, arabalar, efektler, garaj ve oyun (yaklaşık 20 sn)
+#   insa.sh ayar | mahalle | arabalar | efekt | garaj     yalnız o adım
+#   insa.sh uygulama    Builds/Yanlama.app
 S=${0:A}; cd ${S:h} || exit 1
 adim() {   # $1 ad, $2 C#, $3 en çok saniye
   local t0=$SECONDS o; o=$(./u.sh e "$2" $3)
