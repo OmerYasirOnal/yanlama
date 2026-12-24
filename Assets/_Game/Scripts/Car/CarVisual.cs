@@ -40,7 +40,7 @@ namespace Yanlama
         Transform steer, steerS, nR, nS, nF, nT, nB, shifter, hand, mirror;
         Quaternion qSteer, qShift, qHand;
         Light[] head, brakeL;
-        Light neonL;
+        Light[] neonL;
         float aR, aS, aT, aB;
         Vector3 shiftV;
         public Vector3 Eye => new(meta.eye[0], meta.eye[1], meta.eye[2]);
@@ -135,21 +135,27 @@ namespace Yanlama
                 brakeL[0] = l;
             }
 
+            // Neon: marşpiyellerin altında aşağı bakan dört geniş koni. Tabanın altında durduğu için yalnız yolu boyar.
+            neonL = new Light[4];
+            for (int i = 0; i < 4; i++)
             {
                 var g = new GameObject("neon");
                 g.transform.SetParent(transform, false);
-                g.transform.localPosition = new Vector3(0, .20f, 0);
+                g.transform.localPosition = new Vector3(i % 2 == 0 ? -.72f : .72f, .15f, i < 2 ? .62f : -.62f);
                 g.transform.localRotation = Quaternion.Euler(90, 0, 0);
-                neonL = g.AddComponent<Light>();
-                neonL.type = LightType.Rectangle;
-                var h = g.AddHDLight(LightType.Rectangle);
-                neonL.areaSize = new Vector2(1.35f, 2.6f);
-                neonL.lightUnit = LightUnit.Lumen;
-                neonL.intensity = 900;
-                neonL.range = 3.4f;
-                neonL.shadows = LightShadows.None;
-                neonL.enabled = false;
-                h.affectSpecular = true;
+                var l = g.AddComponent<Light>();
+                l.type = LightType.Spot;
+                var h = g.AddHDLight(LightType.Spot);
+                l.spotAngle = 172;
+                h.innerSpotPercent = 85;
+                l.lightUnit = LightUnit.Candela;
+                l.intensity = 7;
+                l.range = 2.2f;
+                l.shadows = LightShadows.None;
+                h.shapeRadius = .08f;
+                h.affectsVolumetric = false;
+                l.enabled = false;
+                neonL[i] = l;
             }
         }
 
@@ -241,9 +247,13 @@ namespace Yanlama
                 ws.sharedMaterial = clearGlass;
             var ne = Mat("neon");
             if (ne)
-                ne.SetColor("_EmissiveColor", Neon[c.neon].linear * 3000);
-            neonL.enabled = c.neon > 0;
-            neonL.color = Neon[c.neon];
+                ne.SetColor("_EmissiveColor", Neon[c.neon].linear * 1200);
+            foreach (var l in neonL)
+            {
+                l.enabled = c.neon > 0;
+                l.color = Neon[c.neon];
+            }
+
             Wheels(s, c, live);
         }
 
