@@ -493,8 +493,16 @@ static class Olc
                 Console.WriteLine($"         {ad[p],-13} {string.Join("  |  ", satir)}");
             }
 
+            float Burun(int turbo)
+            {
+                var s = Fabrika(id);
+                s.up[Up.Turbo] = turbo;
+                Kur(s, 1);
+                return c.W[0].y * 1000;
+            }
+
             var m = Agirlik.Topla(spec, Mod(id), false);
-            Console.WriteLine($"         deneme arabası {m.kg:F0} kg, ön %{m.on * 100:F1}");
+            Console.WriteLine($"         deneme arabası {m.kg:F0} kg, ön %{m.on * 100:F1}; büyük turbo burnu {Burun(3) - Burun(0):F1} mm çökertir");
         }
 
         Satir(tamam, "parça kilosu takınca gelir, sökünce gider", "3 araba, 90 kademe");
