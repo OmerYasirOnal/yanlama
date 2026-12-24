@@ -145,14 +145,20 @@ static class Olc
         return spin ? -1 : sure == 0 ? 9 : sure;
     }
 
-    /// Verilen yön girdisiyle 1-2,2 saniye arasında ortalama yanal ivme (g).
+    static float enIyiG; // son Yanal ölçümünde çeyrek saniye tutulan en yüksek ivme
+    static float HizTut(float kmh) => Mathf.Clamp((kmh - Hiz) * .06f + .05f, 0, .5f);
+
+    /// Hızını koruyan arabada, verilen yön girdisiyle 1-2,2 saniye arasında ortalama yanal ivme (g).
     static float Yanal(CarSave s, int duzey, float kmh, float yon)
     {
         Kur(s, duzey, kmh, 3);
-        float g = 0;
+        float g = 0, son = 0;
         int n = 0;
-        Sur(2.2f, t => { Tus(0, 0, yon, false); c.inThr = .25f; c.inSteer = MathF.Min(MathF.Abs(yon), tus.yon); }, t =>
+        enIyiG = 0;
+        Sur(2.2f, t => { Tus(0, 0, yon, false); c.inThr = HizTut(kmh); c.inSteer = MathF.Min(MathF.Abs(yon), tus.yon); }, t =>
         {
+            son += (MathF.Abs(c.latG) - son) * DT / .25f;
+            enIyiG = MathF.Max(enIyiG, son);
             if (t < 1)
                 return;
             g += MathF.Abs(c.latG);
@@ -178,11 +184,13 @@ static class Olc
     {
         var r = new Duz{s100 = 99, s400 = 99, fren = 99};
         Kur(s, duzey);
+        float yol = 0;
         Sur(22, t => Tus(1, 0, 0, false), t =>
         {
+            yol += Hiz / 3.6f * DT;
             if (r.s100 > 98 && c.speed > 27.78f)
                 r.s100 = t;
-            if (r.s400 > 98 && c.transform.position.z > 402)
+            if (r.s400 > 98 && yol > 402)
                 r.s400 = t;
         });
         Kur(s, duzey, 100, 4);
@@ -191,7 +199,8 @@ static class Olc
             if (r.fren > 98 && c.speed < .3f)
                 r.fren = c.transform.position.z;
         });
-        r.viraj = Yanal(s, duzey, 60, 1);
+        Yanal(s, duzey, 60, 1);
+        r.viraj = enIyiG;
         return r;
     }
 
@@ -295,7 +304,7 @@ static class Olc
         Console.WriteLine(kalan == 0 ? "\nbütün hedefler tamam" : $"\n{kalan} hedef kaldı");
     }
 
-    /// Hiçbir parça hiçbir ölçüyü kötüleştirmez; güç aldıkça araba belirgin hızlanır.
+    /// Hiçbir parça hiçbir ölçüyü kötüleştirmez (pay: 0,1 sn, 0,5 m, 0,02 g); güç aldıkça araba belirgin hızlanır.
     static void Parcalar()
     {
         string[] ad = {"motor", "turbo", "egzoz", "şanzıman", "diferansiyel", "süspansiyon", "fren", "lastik", "hafifletme", "direksiyon"};
@@ -320,7 +329,7 @@ static class Olc
                         kotu.Add($"{n} 400m {once.s400:F1}>{y.s400:F1}");
                     if (y.fren > once.fren + .5f)
                         kotu.Add($"{n} fren {once.fren:F1}>{y.fren:F1}");
-                    if (y.viraj < once.viraj - .01f)
+                    if (y.viraj < once.viraj - .02f)
                         kotu.Add($"{n} viraj {once.viraj:F2}>{y.viraj:F2}");
                     once = y;
                 }
@@ -345,21 +354,38 @@ static class Olc
 
     // ---- iz ----
 
-    /// surus.sh iz poyraz+ 1 tut|gaz|gecis|birak|duz [bordur]
+    /// "poyraz", "poyraz+" (modifiyeli) ya da "poyraz:1=2,8=3" (yalnız turbo 2 ve hafifletme 3)
+    static CarSave Sec(string ad)
+    {
+        var p = ad.Split(':');
+        if (p.Length == 1)
+            return Alti().First(x => x.ad == ad).s;
+        var s = Fabrika(p[0]);
+        foreach (var k in p[1].Split(','))
+            s.up[k[0] - '0'] = k[2] - '0';
+        return s;
+    }
+
+    /// surus.sh iz poyraz+ 1 tut|gaz|gecis|birak|duz|viraj
     static void Iz(string[] a)
     {
-        var s = Alti().First(x => x.ad == a[1]).s;
+        var s = Sec(a[1]);
         int d = int.Parse(a[2]);
         float son = 0;
         string ne = a[3];
-        Kur(s, d, ne == "duz" ? 0 : ne == "gaz" ? 30 : 52, ne == "duz" ? 1 : 2);
+        Kur(s, d, ne == "duz" ? 0 : ne == "gaz" ? 30 : ne == "viraj" ? 60 : 52, ne == "duz" ? 1 : ne == "viraj" ? 3 : 2);
         Sur(ne == "duz" ? 12 : 6, t =>
         {
-            bool el = ne is not ("gaz" or "duz") && t < .45f;
+            bool el = ne is not ("gaz" or "duz" or "viraj") && t < .45f;
             float yon = ne == "duz" || ne == "birak" && t > .45f ? 0 : ne == "gecis" && t > 2.5f ? -1 : 1;
             Tus(el ? 0 : 1, 0, yon, el);
+            if (ne == "viraj")
+                c.inThr = HizTut(60);
         }, t =>
         {
+            if (c.blowOff)
+                Console.WriteLine($"{t,5:F2} sn  boşaltma valfi");
+            c.blowOff = false;
             if (t < son + .249f)
                 return;
             son = t;

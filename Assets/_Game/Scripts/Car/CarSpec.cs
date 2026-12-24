@@ -67,7 +67,7 @@ namespace Yanlama
 
             l.lockA = T(Tn.LockA);
             l.lockD = T(Tn.LockD);
-            l.preload = U(Up.Diff) > 0 ? 70 + 40 * U(Up.Diff) : s.baseLock * 90;
+            l.preload = s.baseLock * 90 + 15 * U(Up.Diff);
             if (l.lockA > .985f)
                 l.preload = 5000;
             float bf = s.brake * new[]{1, 1.18f, 1.42f, 1.7f}[U(Up.Brakes)] * T(Tn.BForce), bi = T(Tn.Bias);
@@ -106,7 +106,34 @@ namespace Yanlama
             foreach (var t in s.tq)
                 maxT = Mathf.Max(maxT, t);
             l.clutch = maxT * l.tqMul * (1 + l.boostMax * .85f) * 1.7f + 60;
+            l.VitesDevirleri();
             return l;
+        }
+
+        float[] vitesDevri;
+        /// Tam gazda bu vitesten çıkılacak devir: üst vites tekere daha çok kuvvet vermeye başladığı an.
+        public float VitesDevri(int vites) => vitesDevri[Mathf.Clamp(vites, 1, gears.Length) - 1];
+
+        void VitesDevirleri()
+        {
+            float son = redline * .97f;
+            vitesDevri = new float[gears.Length];
+            for (int i = 0; i < gears.Length; i++)
+            {
+                vitesDevri[i] = son;
+                if (i == gears.Length - 1)
+                    break;
+                float oran = gears[i + 1] / gears[i];
+                for (float r = redline * .6f; r < son; r += 50)
+                {
+                    float simdi = Torque(r) * (1 + BoostAt(r) * .80f);
+                    float ustte = Torque(r * oran) * (1 + BoostAt(r * oran) * .80f) * oran;
+                    if (ustte < simdi)
+                        continue;
+                    vitesDevri[i] = r;
+                    break;
+                }
+            }
         }
 
         public float Torque(float rpm)
