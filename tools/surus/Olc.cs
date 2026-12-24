@@ -140,10 +140,12 @@ static class Olc
         return r;
     }
 
-    /// Sağa yanlarken yön tuşu ters çevrilir: karşı yanda -25 dereceye oturma süresi (Kolay'da -12). Spin olursa -1, hiç oturmazsa 9.
-    static float Gecis(CarSave s, int duzey, float bekle)
+    /// Sağa yanlarken yön tuşu ters çevrilir: karşı yanda -25 dereceye oturma süresi (Kolay'da -12). Spin olursa -1, hiç oturmazsa 9
+    /// (Kolay'da güçsüz araba kaymadan dönebilir, bu hata sayılmaz).
+    static (float sure, float tepe) Gecis(CarSave s, int duzey, float bekle)
     {
-        Kur(s, duzey, 55, 2);
+        Kur(s, duzey, 52, 2);
+        float tepe = 0;
         bool spin = false;
         float sure = 0;
         Sur(bekle + 3.5f, t => Tus(t < .45f ? 0 : 1, 0, t < bekle ? 1 : -1, t < .45f), t =>
@@ -151,11 +153,33 @@ static class Olc
             spin |= Spin;
             if (sure == 0 && t > bekle && Aci() < (duzey == 0 ? -12 : -25))
                 sure = t - bekle;
+            if (t > bekle)
+                tepe = MathF.Max(tepe, -Aci());
         });
-        return spin ? -1 : sure == 0 ? 9 : sure;
+        return (spin ? -1 : sure == 0 ? 9 : sure, tepe);
     }
 
     static float enIyiG; // son Yanal ölçümünde çeyrek saniye tutulan en yüksek ivme
+    /// Eğimli ve dalgalı caddede yön tuşuna basmadan tam gaz kalkış; iki kez yandan dürtülür.
+    /// Dürtmeden 1 saniye sonra kalan en büyük açı: araba kuyruk sallamayı kendi kesmeli.
+    static float Kuyruk(CarSave s)
+    {
+        Kur(s, 1);
+        Physics.Yukseklik = (x, z) => .03f * x + .02f * z + .012f * MathF.Sin(z / 1.3f + x * 1.7f);
+        c.Teleport(new Vector3(0, .02f, 0), Quaternion.identity);
+        float a = 0;
+        foreach (float yan in new[]{.5f, -.7f})
+        {
+            Sur(1.6f, t => c.inThr = 1);
+            c.rb.angularVelocity += c.transform.up * yan;
+            Sur(1, t => c.inThr = 1);
+            Sur(1, t => c.inThr = 1, t => a = MathF.Max(a, MathF.Abs(Aci())));
+        }
+
+        Physics.Yukseklik = null;
+        return a;
+    }
+
     static float HizTut(float kmh) => Mathf.Clamp((kmh - Hiz) * .06f + .05f, 0, .5f);
 
     /// Hızını koruyan arabada, verilen yön girdisiyle 1-2,2 saniye arasında ortalama yanal ivme (g).
@@ -285,9 +309,10 @@ static class Olc
 
         foreach (int d in new[]{0, 1})
         {
-            var r = Alti().Select(a => (a.ad, x: Gecis(a.s, d, 2), y: Gecis(a.s, d, 3.5f))).ToList();
-            Satir(r.All(q => q.x is > 0 and <= 1.6f && q.y is > 0 and <= 1.6f), $"{Duzeyler[d]}: sağdan sola geçiş, en çok 1,6 sn",
-                string.Join("  ", r.Select(q => $"{q.ad} {(q.x < 0 ? "SPİN" : $"{q.x:F1}")}/{(q.y < 0 ? "SPİN" : $"{q.y:F1}")}")));
+            float[] bekle = {1.2f, 1.55f, 2, 2.6f, 3.5f};
+            var r = Alti().Select(a => (a.ad, g: bekle.Select(b => Gecis(a.s, d, b)).ToArray())).ToList();
+            Satir(r.All(q => q.g.All(g => g.sure > 0 && (d == 0 || g.sure <= 1.6f) && g.tepe <= 52)), $"{Duzeyler[d]}: sağdan sola geçiş, en çok {(d == 0 ? "" : "1,6 sn ve ")}52°",
+                string.Join("  ", r.Select(q => q.g.Any(g => g.sure < 0) ? $"{q.ad} SPİN {q.g.Count(g => g.sure < 0)}/5" : $"{q.ad} {q.g.Max(g => g.sure):F1}sn {q.g.Max(g => g.tepe):F0}°")));
         }
 
         foreach (float kmh in new[]{40f, 60f, 90f})
@@ -307,6 +332,9 @@ static class Olc
             var r = Alti().Select(a => (a.ad, e: Engel(a.s, b))).ToList();
             Satir(r.All(q => q.e.yatma < 20 && q.e.ziplama < .25f && !q.e.spin), $"yanlarken {(b ? "14 cm bordür" : "8 cm kasis")}", string.Join("  ", r.Select(q => $"{q.ad} yatma {q.e.yatma:F0}° zıplama {q.e.ziplama * 100:F0}cm{(q.e.spin ? " SPİN" : "")}")));
         }
+
+        var ku = Alti().Select(a => (a.ad, a: Kuyruk(a.s))).ToList();
+        Satir(ku.All(q => q.a <= 6), "tam gaz kalkışta dürtülünce kalan kuyruk, 6°", string.Join("  ", ku.Select(q => $"{q.ad} {q.a:F0}°")));
 
         var y = Alti().Select(a => (a.ad, y: YatmaOlc(a.s))).ToList();
         Satir(y[0].y is > (4) and < 6.5f, "gövde yatması, fabrika Atmaca 4-6,5°", string.Join("  ", y.Select(q => $"{q.ad} {q.y:F1}°")));

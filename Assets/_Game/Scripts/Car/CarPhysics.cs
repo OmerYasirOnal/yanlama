@@ -68,7 +68,7 @@ namespace Yanlama
         /// Elin tekeri döndürme hızı, derece/sn (direksiyonda yaklaşık 1400: ustanın savurduğu hız).
         const float ElHizi = 110;
         /// Yanlamada el: açı farkına, savrulma hızına ve savrulmayı önceden görmeye verdiği karşılık.
-        const float ElFark = .5f, ElSonum = .1f, ElOngoru = .12f;
+        const float ElFark = .5f, ElSonum = .11f, ElOngoru = .12f;
         /// Tam tuşun istediği yanlama açısı. Araba bunun 5-10 derece altında oturur.
         const float YanAci = 43, YanAciKolay = 34;
         /// Hızlı giderken tam tuşun istediği lastik kayması, tutunma tepesine oranı.
@@ -263,7 +263,10 @@ namespace Yanlama
                 float patinaj = Mathf.InverseLerp(.08f, .25f, Mathf.Max(W[2].slip, W[3].slip));
                 float birak = Mathf.InverseLerp(Mathf.Lerp(1.5f, .2f, patinaj), Mathf.Lerp(6, 2, patinaj), Mathf.Abs(aci)) * (1 - Mathf.Abs(yon));
                 float kaymaPayi = yon * tepeAci * Mathf.Lerp(1, HizliPay, hizli);
-                float donus = serbest * Mathf.Clamp01(Mathf.Abs(yon) * 2 + birak) + kaymaPayi - aci * .3f * birak;
+                float donus = serbest * Mathf.Clamp01(Mathf.Abs(yon) * 2 + birak) + kaymaPayi - aci * .3f * birak * (1 - patinaj);
+
+                // düz patinajda kuyruk sallamasını savrulma hızına bakarak keser
+                donus -= savrulma * .07f * patinaj * (1 - Mathf.Abs(yon));
 
                 // hızlıyken gaz ya da el freni istemedikçe arka kopmaz: burun fazla içeri girince direksiyon biraz açılır
                 float fazla = Mathf.Max(0, Mathf.Abs(aci) - 2.5f) * Mathf.Sign(aci);
