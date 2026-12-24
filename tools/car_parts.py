@@ -172,9 +172,8 @@ class Car:
             q=s.strip(s.fenders()); o+= [both(w) for w in q if w is not None]
         # damla oluğu / tavan çıtası
         for sg in(-1,1):
-            z=np.linspace(p['wst'][0]-.02,p['rwt'][0]+.02,20); y=np.array([1.0]*20)*0+s.b.R(z)-p['roofc']*.85-.012; x=(p['gb']-p['tum']*(y-.93)-p['gbow']*((z+.25)/1.2)**2-.05*(y-1.1)**2)-.012; q=np.c_[x,y,z]
-            for i in range(20):
-                v=q[i].copy(); g=grad(s.b,v[None])[0]; dd=float(s.b(np.array([v[0]]),np.array([v[1]]),np.array([v[2]]))[0]); q[i]=v-g*dd
+            z=np.linspace(p['wst'][0]-p['wsc']*.36-.03,p['rwt'][0]+p['rwc']*.36+.03,20); y=np.array([1.0]*20)*0+s.b.R(z)-p['roofc']*.85-.012; x=(p['gb']-p['tum']*(y-.93)-p['gbow']*((z+.25)/1.2)**2-.05*(y-1.1)**2)-.012; q=np.c_[x,y,z]
+            for _ in range(8): q=q-grad(s.b,q)*(s.b(q[:,0],q[:,1],q[:,2])-.002)[:,None]
             q[:,0]*=sg; o.append(tube(q,.0045,6,'chrome' if d['trim']=='chrome' else 'black'))
         return o
     def fenders(s): return s.shell_half
