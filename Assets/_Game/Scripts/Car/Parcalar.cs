@@ -111,6 +111,8 @@ namespace Yanlama
             return up[d.up] >= d.lv;
         }
 
+        /// Parçanın gerçek kademesi. Fabrikadan turbolu arabada küçük turbo zaten takılı sayılır, liste orta turbodan başlar.
+        public int Kademe(int u) => u == Up.Turbo && CarSpec.Get(id).turbo ? Mathf.Max(1, up[u]) : up[u];
         public bool HasTurbo => CarSpec.Get(id).turbo || up[Up.Turbo] > 0;
         public float MaxBoost => Mathf.Max(CarSpec.Get(id).natBoost * 1.25f, new[]{0, .8f, 1.3f, 1.9f}[up[Up.Turbo]]);
     }

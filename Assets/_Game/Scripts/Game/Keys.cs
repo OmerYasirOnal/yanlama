@@ -6,7 +6,7 @@ namespace Yanlama
     /// Klavye ve oyun kolu.
     public static class Keys
     {
-        static float kThr, kBrk, kSt;
+        static readonly TusEgrisi tus = new();
         public static bool lookBack;
         public static Vector2 look;
         public static float zoom;
@@ -63,11 +63,8 @@ namespace Yanlama
             if (g.paused)
                 return;
             float tT = H(Key.W) || H(Key.UpArrow) ? 1 : 0, tB = H(Key.S) || H(Key.DownArrow) ? 1 : 0, tS = (H(Key.D) || H(Key.RightArrow) ? 1 : 0) - (H(Key.A) || H(Key.LeftArrow) ? 1 : 0);
-            kThr = Mathf.MoveTowards(kThr, tT, dt * (tT > 0 ? 5 : 9));
-            kBrk = Mathf.MoveTowards(kBrk, tB, dt * (tB > 0 ? 4 : 10));
-            float r = tS == 0 ? 4.6f : Mathf.Sign(tS) != Mathf.Sign(kSt) && kSt != 0 ? 7.5f : 2.9f;
-            kSt = Mathf.MoveTowards(kSt, tS, dt * r);
-            float th = kThr, br = kBrk, st = kSt, hb = H(Key.Space) ? 1 : 0, cl = H(Key.LeftShift) ? 1 : 0;
+            tus.Adim(tT, tB, tS, dt);
+            float th = tus.gaz, br = tus.fren, st = tus.yon, hb = H(Key.Space) ? 1 : 0, cl = H(Key.LeftShift) ? 1 : 0;
             if (p != null)
             {
                 th = Mathf.Max(th, p.rightTrigger.ReadValue());

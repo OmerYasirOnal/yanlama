@@ -23,6 +23,9 @@ def dial(d,cx,cy,R,mx,step,lab,sub,f,red=None,fmt=str,col=(238,238,232),a0=-130,
         if M: d.text(P(a,R*.70),fmt(i//minor*step),font=f,fill=col,anchor='mm')
     d.text((cx,cy+R*.42),lab,font=font('DIN Condensed Bold.ttf',int(R*.17)),fill=col,anchor='mm'); 
     if sub: d.text((cx,cy-R*.32),sub,font=font('DIN Condensed Bold.ttf',int(R*.15)),fill=(200,200,196),anchor='mm')
+def glow(im,name,lo=90,hi=150):
+    """Işıma maskesi: yalnız yazı, çizgi ve kırmızı bölge; kadran zemini ışımaz."""
+    a=np.asarray(im).astype(float); k=np.clip((a.max(2)-lo)/(hi-lo),0,1); Image.fromarray((a*k[...,None]).astype(np.uint8)).save(O+name+'.png')
 def gauges():
     S=6000
     for st,(smax,sst,rmax_,red,col,bg) in enumerate(((220,20,8,6.2,(236,236,228),(13,13,14)),(260,20,9,7.4,(255,150,60),(9,9,11)),(260,20,8,6.4,(244,244,244),(11,11,12)))):
@@ -31,9 +34,9 @@ def gauges():
         dial(d,W/2-.085*S,cy,R,rmax_,1,'x1000 d/dk','',font('DIN Alternate Bold.ttf',int(R*.21)),red,col=col); dial(d,W/2+.040*S,cy,R,smax,sst,'km/h','',font('DIN Alternate Bold.ttf',int(R*(.145 if smax>220 else .155))),col=col)
         for dy,l,a,b in((.018,'YAKIT','B','D'),(-.026,'ISI','S','H')): 
             cx=W/2+.135*S; c=cy-dy*S; r=.019*S; d.arc((cx-r,c-r,cx+r,c+r),190,350,fill=col,width=5); d.arc((cx-r,c-r,cx+r,c+r),190,215 if l=='YAKIT' else 190,fill=(220,40,30),width=9); d.arc((cx-r,c-r,cx+r,c+r),325 if l=='ISI' else 350,350,fill=(220,40,30),width=9); d.text((cx,c+r*.55),l,font=font('DIN Condensed Bold.ttf',34),fill=col,anchor='mm')
-        im.save(O+f'gauges{st}_d.png')
+        im.save(O+f'gauges{st}_d.png'); glow(im,f'gauges{st}_e')
     im=Image.new('RGB',(512,512),(9,9,10)); d=ImageDraw.Draw(im); import math; f=font('DIN Alternate Bold.ttf',46)
-    dial(d,256,256,236,2.0,.5,'BAR','TURBO',f,1.6,fmt=lambda v:('%.1f'%v),col=(255,255,255),minor=5); im.save(O+'gauge_boost_d.png')
+    dial(d,256,256,236,2.0,.5,'BAR','TURBO',f,1.6,fmt=lambda v:('%.1f'%v),col=(255,255,255),minor=5); im.save(O+'gauge_boost_d.png'); glow(im,'gauge_boost_e')
     im=Image.new('RGB',(1504,416),(14,14,15)); d=ImageDraw.Draw(im); d.rounded_rectangle((250,60,1254,236),14,fill=(8,20,14),outline=(50,50,52),width=6); d.text((752,150),'FM 94.7   MAHALLE',font=font('DIN Alternate Bold.ttf',104),fill=(90,255,150),anchor='mm')
     for i in range(6): d.rounded_rectangle((250+i*170,272,250+i*170+150,352),10,fill=(32,32,34),outline=(66,66,70),width=4); d.text((325+i*170,312),str(i+1),font=font('DIN Alternate Bold.ttf',50),fill=(210,210,210),anchor='mm')
     im.save(O+'radio_d.png'); a=np.asarray(im).astype(int); g=(a[...,1]>120)&(a[...,1]-a[...,0]>60); Image.fromarray((np.dstack([a[...,k]*g for k in range(3)])).astype(np.uint8)).save(O+'radio_e.png')

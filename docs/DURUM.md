@@ -1,41 +1,45 @@
 # Kaldığımız yer (24 Aralık 2026)
 
-Geliştirmeye ara verildi. Bu sayfa kaldığı yerden devam edecek kişi için.
+Oyun 24 Aralık sabahı ilk kez hatasız çalıştı: garaj, sürüş, üç araba, hasar, kayıt ve dört ayrı saat uçtan uca deneniyor. Sıradaki hedef v0.1, ilk oynanabilir sürüm.
 
 ## Dallar
 
 - `main`: arabalar, mahalle, fizik, hasar, efekt ve ses kodu.
-- `garaj-arayuz`: bunların üstüne oyun akışı, kameralar, garaj, arayüz, kayıt ve otomatik deneme. Taslak PR olarak açık.
+- `garaj-arayuz`: bunların üstüne oyun akışı, kameralar, garaj, arayüz, kayıt ve otomatik deneme. Geliştirme burada sürüyor, taslak PR olarak açık.
 
-## Devam ederken ilk adımlar
+## Kurmak ve denemek
 
-`garaj-arayuz` dalında, Unity düzenleyicisi açıkken:
-
-```bash
-tools/u.sh r
-tools/u.sh e 'return Yanlama.EditorTools.GameScene.Setup();' 200
-tools/u.sh e 'return Yanlama.EditorTools.GameScene.Assemble();' 200
-tools/u.sh e 'return Yanlama.EditorTools.GameScene.Player();' 600
-```
-
-Sırasıyla derler, HDRP ve uygulama ayarlarını yapar, garajı ve oyunu sahneye ekler, Mac uygulamasını `Builds/` içine derler. **Son üçü hiç çalıştırılmadı**, hata çıkması beklenir. `u.sh` için [Unity CLI](https://unity.com) ve macOS'un zsh'ı gerekir.
-
-Uygulama derlenince kendi kendine sürüp ekran görüntüsü alan sessiz deneme (o da çalıştırılmadı). Son sözcük `hepsi`, `garaj`, `sur`, `drift` ya da `carp` olabilir:
+Gerekenler: macOS, Unity 6000.3.29f1 ve [Unity CLI](https://unity.com).
 
 ```bash
-Builds/Yanlama.app/Contents/MacOS/Yanlama -otodeneme /tmp/yanlama-deneme hepsi
+tools/derle.sh              # Unity açmadan derleme denetimi, birkaç saniye
+tools/unity.sh ac           # Unity'yi ekransız açar
+tools/insa.sh sahne         # ayarları, mahalleyi, arabaları, garajı ve oyunu koddan yeniden kurar
+tools/insa.sh uygulama      # Builds/Yanlama.app
+tools/unity.sh kapat
 ```
+
+Sahne, araba ve malzeme dosyaları koddan üretilir. Elle düzeltme, üreten betikte yapılır (`Assets/_Game/Editor/`), yoksa bir sonraki kurulumda kaybolur.
+
+Kendi kendine süren sessiz deneme resimleri ve `rapor.txt` dosyasını verilen klasöre bırakır:
+
+```bash
+tools/dene.sh hepsi /tmp/yanlama-deneme             # ya da garaj, sur, drift, carp
+tools/dene.sh tools/betik/mahalle.txt /tmp/mahalle  # betikle istenen araba, saat, yer ve açı
+```
+
+Betik komutları `Assets/_Game/Scripts/Game/TestBetik.cs` dosyasının başında yazılı, örnekler `tools/betik/` içinde.
 
 ## Bilinen eksikler
 
-- Devrilebilir eşyaların `Prop` betiği prefab'lara bağlanmadı: sahnede 257 nesnede "missing script" var, devrilen eşya yerine dönmez. Çözümü [#11](https://github.com/OmerYasirOnal/yanlama/issues/11) içinde.
-- `Mahalle.unity` son ışık ayarlarıyla (gün batımı pozlaması, drift alanı asfaltı) yeniden kurulmadı.
-- Simülasyon düzeyi (yardımsız) hiç denenmedi.
-- Dengeli düzeyde fabrika haliyle arabalar, sert el freninden sonra spin atıyor. Modifiyeli olanlar 30 derece civarında 5-6 saniye yanlıyor.
-- Lodos'un kaputu ve Poyraz'ın farı düzeltildi ama düzeltme sonrası görüntüsüne bakılmadı.
-- 8 (devrilebilir eşya, kopan parça) ve 9 (araba) numaralı katmanlar kullanılıyor, Unity'de adları verilmedi.
-- Derleme listesinde hâlâ şablon sahnesi var. `GameScene.Assemble()` bunu düzeltir.
-- `Assets/OutdoorsScene.unity`, `Readme.asset` ve `TutorialInfo` şablondan kaldı, oyun kullanmıyor.
+- Dengeli düzeyde yön ve gaz tuşu basılı tutulunca bütün arabalar 1,5 ile 2,5 saniyede spin atıyor: klavyeyle yanlama tutulamıyor.
+- Gelişmiş parçalar bazı ölçülerde arabayı kötüleştiriyor (kaydıran arabada vites gidip geliyor, güçlü frende ABS geç bırakıyor).
+- Boşaltma valfi, geri tepme ve egzoz alevi hiç tetiklenmiyor.
+- Çarpınca sac katlanmıyor, yırtılmış gibi duruyor.
+- İç mekân gündüz fazla karanlık, güneşlik görüşü kapatıyor.
+- Öğle ışığı donuk, gün batımı soğuk. Sokaklar boş, bütün vitrinler aynı.
+- 2560x1440'ta Dengeli kalitede sürüş ortalaması saniyede 48 kare (Apple M4 Pro). Hedef 60.
+- Garaj kamerası arabayı arkadan ve panelin altında gösteriyor.
 
 ## Modelleri yeniden üretmek
 

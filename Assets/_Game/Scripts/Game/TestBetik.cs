@@ -29,6 +29,7 @@ namespace Yanlama
     ///   far 0|1 / arayuz 0|1        farlar / göstergeler
     ///   bekle 1.5                   oyun saniyesi
     ///   cek ad                      ekran görüntüsü: ad.jpg
+    ///   film ad | film dur          saniyede 30 kare video; oyun zamanı sabit adımla akar, dene.sh kareleri ad.mp4 yapar
     ///   olc ad 3                    kare süreleri: ortalama, en kötü yüzde 1, işlemci ve ekran kartı
     ///   yaz ad                      arabanın o anki hız, açı, devir, vites, konum değerleri
     ///   ayar sis 0                  tek bir görüntü ayarını dener (adları Goruntu.cs içinde, Render.Ayar)
@@ -36,6 +37,7 @@ namespace Yanlama
     public class TestBetik
     {
         readonly AutoTest t;
+        string film;
         static Game G => Game.I;
 
         public TestBetik(AutoTest t) => this.t = t;
@@ -134,6 +136,9 @@ namespace Yanlama
                     return Bekle(F(a[1]));
                 case "cek":
                     return t.Shot(a[1]);
+                case "film":
+                    FilmeAl(a[1] == "dur" ? null : a[1]);
+                    return null;
                 case "olc":
                     return Olc(a[1], F(a[2]));
                 case "yaz":
@@ -253,6 +258,20 @@ namespace Yanlama
         {
             var c = G.phys;
             t.Log($"{ad}: hız {c.speed * 3.6f:F0} km/sa, kayma açısı {c.driftAngle:F0}, devir {c.rpm:F0}, vites {c.gear}, turbo {c.boost:F2} bar, yanal {c.latG:F2} g, boyuna {c.longG:F2} g, yer {c.transform.position}, yön {c.transform.eulerAngles.y:F0}, puan {G.drift:F0} x{G.combo:F1}, hasar {G.dmg.Total:F2}");
+        }
+
+        void FilmeAl(string ad)
+        {
+            film = ad;
+            Time.captureFramerate = ad == null ? 0 : 30;
+            if (ad != null)
+                t.StartCoroutine(Kareler(ad));
+        }
+
+        IEnumerator Kareler(string ad)
+        {
+            for (int i = 1; film == ad; i++)
+                yield return t.Shot($"{ad}_{i:D4}");
         }
 
         IEnumerator Olc(string ad, float s)
