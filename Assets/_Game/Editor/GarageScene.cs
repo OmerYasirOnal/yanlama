@@ -107,6 +107,9 @@ namespace Yanlama.EditorTools
             var t = g.transform;
             const float X = 9, Z = 8.5f, H = 4.4f;
             Box(t, "zemin_yol", new(0, -.1f, 0), new(X * 2, .2f, Z * 2), "g_zemin");
+            var tg = new GameObject("temas_golge");
+            tg.transform.SetParent(t, false);
+            tg.AddComponent<TemasGolge>().mat = Mats.Get("g_temas");
             Leke(t, 1.9f, 1.4f, 1.1f, 20);
             Leke(t, -2.7f, -.8f, .8f, 140);
             Leke(t, 2.6f, -2.3f, 1.5f, 75);
@@ -173,13 +176,14 @@ namespace Yanlama.EditorTools
                 h.SetShadowResolution(2048);
             }
 
-            var sign = Box(t, "yazi", new(-1.2f, 2.85f, -Z + .06f), new(5.2f, 1.62f, .02f), "g_neon", false);
+            // Genel bakışta sol panelin sağında, arabanın üstünde tam görünür (GarajKamera.Salin bu yüzden yalnız öne döner)
+            var sign = Box(t, "yazi", new(-3.3f, 2.7f, -Z + .06f), new(4.6f, 1.43f, .02f), "g_neon", false);
             {
                 var m = sign.GetComponent<MeshFilter>().sharedMesh;
-                m.uv = m.vertices.Select(q => new Vector2(.5f - q.x / 5.2f, .5f + q.y / 1.62f)).ToArray();
+                m.uv = m.vertices.Select(q => new Vector2(.5f - q.x / 4.6f, .5f + q.y / 1.43f)).ToArray();
                 var l = new GameObject("neon_isik").AddComponent<Light>();
                 l.transform.SetParent(t, false);
-                l.transform.localPosition = new(-1.2f, 2.8f, -Z + .5f);
+                l.transform.localPosition = new(-3.3f, 2.65f, -Z + .5f);
                 l.type = LightType.Point;
                 l.gameObject.AddHDLight(LightType.Point);
                 l.lightUnit = LightUnit.Lumen;

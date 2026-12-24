@@ -85,9 +85,10 @@ namespace Yanlama
             PauseUi();
             HelpUi();
             KolUi();
-            toast = L("", "kalin golge", root);
-            Abs(toast, 0, null, 0, 250);
-            toast.style.unityTextAlign = TextAnchor.MiddleCenter;
+            var alt = Abs(E("", root), 0, null, 0, 244);
+            alt.style.alignItems = Align.Center;
+            alt.pickingMode = PickingMode.Ignore;
+            toast = L("", "kalin zemin", alt);
             toast.style.fontSize = 30;
             toast.pickingMode = PickingMode.Ignore;
             Mode();
@@ -127,9 +128,9 @@ namespace Yanlama
             }
         }
 
-        void OptTab(VisualElement p)
+        /// Sürüş düzeyi ve ne getirdiği: ayarlarda ve tuş penceresinde aynı satır.
+        void DuzeySec(VisualElement p, Action ag)
         {
-            Action ag = p == list ? Again : PauseFill;
             var r = G.data.real;
             Rows(p, "Gerçekçilik", Realism.Names, r.level, k =>
             {
@@ -143,6 +144,13 @@ namespace Yanlama
                 1 => "Gerçek tutunma. Yanlarken ters direksiyonu araba senin yerine yapar.",
                 _ => "Yardım yok. Düz vites, lastik ısısı, motor stop edebilir."
             }, "soluk", p);
+        }
+
+        void OptTab(VisualElement p)
+        {
+            Action ag = p == list ? Again : PauseFill;
+            DuzeySec(p, ag);
+            var r = G.data.real;
             var o = E("satir sar", p);
             void Tg(string n, Func<bool> g, Action<bool> s) => B(n, () =>
             {
@@ -255,6 +263,7 @@ namespace Yanlama
             }
 
             L("Oyun kolu da çalışır: tetikler gaz ve fren, A el freni, X B vites, Y kamera. Garajda LB RB sekme, A seç, B kapat, menü tuşu SÜR.", "soluk", p).style.marginTop = 8;
+            helpDuzey = E("", p);
             tarif = L("", "sb", p);
             tarif.style.whiteSpace = WhiteSpace.Normal;
             tarif.style.marginTop = 8;
@@ -265,13 +274,25 @@ namespace Yanlama
         }
 
         Label tarif;
+        VisualElement helpDuzey;
 
         /// Yanlama tarifi sürüş düzeyine göre değişir: yardım açıkken ters direksiyonu araba yapar.
         public void Help(bool v)
         {
-            tarif.text = G.data.real.counter
+            helpDuzey.Clear();
+            if (v)
+                DuzeySec(helpDuzey, () =>
+                {
+                    Help(true);
+                    if (G.paused)
+                        PauseFill();
+                    else if (G.inGarage)
+                        Again();
+                });
+            tarif.text = (G.data.real.counter
                 ? "Yanlamak için: dönerken gazı ve yön tuşunu birlikte basılı tut. Kopmazsa Boşluk tuşuna kısa bas. Öbür yana geçmek için ters yöne bas."
-                : "Yanlamak için: ikinci viteste viraja gir, Boşluk tuşuna kısa bas, gazı aç ve direksiyonu kaydığın yöne çevir.";
+                : "Yanlamak için: ikinci viteste viraja gir, Boşluk tuşuna kısa bas, gazı aç ve direksiyonu kaydığın yöne çevir.")
+                + " İlk denemeler için garajdaki Drift alanı rahattır.";
             Show(help, v);
         }
 

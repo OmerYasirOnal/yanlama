@@ -115,6 +115,16 @@ namespace Yanlama.EditorTools
                     return Cut(L2(n, "yama_d", "asphalt_06", .40f), .4f);
                 case "leke":
                     return Saydam(n, "leke_d", .5f);
+                case "g_temas":
+                {
+                    var m = Mats.New(n, "HDRP/Unlit");
+                    m.SetFloat("_SurfaceType", 1);
+                    m.SetFloat("_BlendMode", 0);
+                    m.SetFloat("_ZWrite", 0);
+                    HDMaterial.ValidateMaterial(m);
+                    return m;
+                }
+
                 case "g_leke":
                     return Saydam(n, "leke_d", .62f);
                 case "kasis":
