@@ -17,18 +17,18 @@ namespace Yanlama
 
         VisualElement left, right, bakisSerit;
         ScrollView list;
-        Label money2, kartAd, hedefGYazi;
+        Label money2, kartAd, hedefGYazi, egriYazi;
         VisualElement hedefG, hedefGDolu;
         Button sur, pist;
         PowerGraph graph;
         readonly Dictionary<int, Button> tabs = new();
         readonly Button[] bakisB = new Button[Bakislar.Length];
-        readonly Label[] deger = new Label[5], fark = new Label[5];
+        readonly Label[] deger = new Label[7], fark = new Label[7];
         int tab, bakis, secParca = -1;
         float sc;
 
         /// Ayar sekmesi açıldığındaki hâl: kaydırınca sayılar ve eğri buna göre ne değiştiğini gösterir.
-        Live ayarTaban;
+        Hal ayarTaban;
 
         void GarageUi()
         {
@@ -88,7 +88,7 @@ namespace Yanlama
 
             hedefG = E("panel hedef", right);
             hedefGYazi = L("", "sb golge", hedefG);
-                        var c = E("cubuk", hedefG);
+            var c = E("cubuk", hedefG);
             c.style.marginTop = 4;
             hedefGDolu = E("cubuk-ic", c);
             hedefGDolu.style.backgroundColor = Soguk;
@@ -96,11 +96,11 @@ namespace Yanlama
             var k = E("panel", right);
             k.style.marginTop = 6;
             kartAd = L("", "baslik", k);
-            string[] ad = {"Güç", "Tork", "Ağırlık", "0-100", "Turbo"};
+            string[] ad = {"Güç", "Tork", "Boş ağırlık", "Ön / arka", "Ton başına", "0-100", "Turbo"};
             for (int i = 0; i < ad.Length; i++)
             {
                 var r = E("satir", k);
-                r.style.height = 33;
+                r.style.height = 31;
                 var a = L(ad[i], "soluk", r);
                 a.style.flexGrow = 1;
                 fark[i] = L("", "sb", r);
@@ -114,9 +114,10 @@ namespace Yanlama
 
             graph = new PowerGraph();
             k.Add(graph);
-            var gl = L("<color=#FF6A2B>■</color> güç   <color=#9EA8B8>■</color> tork   (devir x1000)", "soluk", k);
-            gl.style.fontSize = 18;
-            gl.style.marginTop = 6;
+            egriYazi = L("<color=#FF6A2B>■</color> güç   <color=#9EA8B8>■</color> tork   (devir x1000)", "soluk", k);
+            egriYazi.style.fontSize = 18;
+            egriYazi.style.marginTop = 6;
+            DokumUi(k);
         }
 
         /// Panellerin boş bıraktığı alanı kameraya bildirir, bakış düğmelerini bu alana ortalar.
@@ -167,9 +168,10 @@ namespace Yanlama
             Show(left, k >= 0);
             if (k < 0)
                 PointerOver = false;
-            if (yeni || ayarTaban == null || ayarTaban.s.id != G.Car.id)
+            if (yeni || ayarTaban == null || ayarTaban.l.s.id != G.Car.id)
                 ayarTaban = Simdi();
             list.Clear();
+            kaydirici.Clear();
             switch (k)
             {
                 case Arabalar:
@@ -218,20 +220,11 @@ namespace Yanlama
 
         // ---- araba kartı ----
 
-        Live Simdi() => Live.From(CarSpec.Get(G.Car.id), G.Car);
-
         /// Parça bir kademe ilerlerse arabanın alacağı hâl.
-        Live Takilinca(int u, int kademe)
-        {
-            int eski = G.Car.up[u];
-            G.Car.up[u] = kademe;
-            var l = Simdi();
-            G.Car.up[u] = eski;
-            return l;
-        }
+        Hal Takilinca(int u, int kademe) => Olsa(() => G.Car.up[u] = kademe);
 
         /// Kartı doldurur. onizle: fare parçanın üstündeyken takılınca olacak hâl; eğride ve sayılarda fark görünür.
-        void Stats(Live onizle = null)
+        void Stats(Hal onizle = null)
         {
             if (!G || !G.vis)
                 return;
@@ -244,18 +237,24 @@ namespace Yanlama
             pist.EnableInClassList("sonuk", !G.Car.owned);
             var simdi = Simdi();
             var once = onizle != null ? simdi : tab == Ayar ? ayarTaban : null;
-            var l = onizle ?? simdi;
+            var h2 = onizle ?? simdi;
+            var h1 = once ?? h2;
+            Live l = h2.l, l1 = h1.l;
             kartAd.text = l.s.title;
 
             var p = l.Peak();
-            var q = (once ?? l).Peak();
-            float t = Est(l), t0 = Est(once ?? l);
+            var q = l1.Peak();
+            float t = Est(l), t0 = Est(l1);
             Yaz(0, $"{p.hp:F0} bg", Mathf.Round(p.hp) - Mathf.Round(q.hp), "F0", true);
             Yaz(1, $"{p.nm:F0} Nm", Mathf.Round(p.nm) - Mathf.Round(q.nm), "F0", true);
-            Yaz(2, $"{l.mass:F0} kg", once == null ? 0 : Mathf.Round(l.mass) - Mathf.Round(once.mass), "F0", false);
-            Yaz(3, t.ToString("F1", TR) + " sn", t - t0, "F1", false);
-            Yaz(4, l.turbo ? l.boostMax.ToString("F1", TR) + " bar" : "yok", once == null ? 0 : l.boostMax - once.boostMax, "F1", true);
-            graph.Set(l, once);
+            Yaz(2, $"{h2.kg:F0} kg", Mathf.Round(h2.kg) - Mathf.Round(h1.kg), "F0", false);
+            Yaz(3, h2.Denge, (h2.on - h1.on) * 100, "F1", true);
+            fark[3].style.color = Soguk;
+            Yaz(4, $"{h2.BgTon:F0} bg", Mathf.Round(h2.BgTon) - Mathf.Round(h1.BgTon), "F0", true);
+            Yaz(5, t.ToString("F1", TR) + " sn", t - t0, "F1", false);
+            Yaz(6, l.turbo ? l.boostMax.ToString("F1", TR) + " bar" : "yok", l.boostMax - l1.boostMax, "F1", true);
+            graph.Set(l, once?.l);
+            DokumTazele();
         }
 
         void Yaz(int i, string v, float d, string bicim, bool coguIyi)
@@ -306,8 +305,8 @@ namespace Yanlama
                 L(s.title, "baslik", h);
                 L(c.owned ? (secili ? "Seçili" : "Senin") : "", "soluk", h);
                 L(s.desc, "soluk", k);
-                var l = Live.From(s, c);
-                L($"{l.Peak().hp:F0} bg   {l.Peak().nm:F0} Nm   {l.mass:F0} kg", "sb", k).style.marginTop = 6;
+                var a = HalOf(s, c);
+                L($"{a.l.Peak().hp:F0} bg   {a.l.Peak().nm:F0} Nm   {a.kg:F0} kg", "sb", k).style.marginTop = 6;
                 var r = E("satir", k);
                 r.style.marginTop = 6;
                 if (!secili)
@@ -400,6 +399,11 @@ namespace Yanlama
             });
             var h = E("satir ara", k);
             L(d.title, "baslik", h).style.fontSize = 27;
+            var sonra = lv < 3 ? Takilinca(u, lv + 1) : null;
+            var kg = L(sonra == null ? "" : KiloFarki(Simdi(), sonra), "soluk", h);
+            kg.style.fontSize = 19;
+            kg.style.flexGrow = 1;
+            kg.style.marginLeft = 12;
             Kademeler(h, lv);
             if (u == secParca)
                 L(d.info, "soluk", k);
@@ -411,7 +415,6 @@ namespace Yanlama
             }
 
             int cost = Ekonomi.ParcaFiyati(u, lv + 1);
-            var sonra = Takilinca(u, lv + 1);
             var r = E("satir ara", k);
             r.style.marginTop = 2;
             var sol = E("", r);
@@ -459,10 +462,11 @@ namespace Yanlama
         }
 
         /// Parçanın oyuncuya ne kazandırdığı, tek kısa satır.
-        static string Kazanc(int u, Live a, Live b)
+        static string Kazanc(int u, Hal x, Hal y)
         {
-            string Yuzde(float x, float y) => $"%{(y / x - 1) * 100:F0}";
-            int bg = Mathf.RoundToInt(b.Peak().hp - a.Peak().hp);
+            Live a = x.l, b = y.l;
+            string Yuzde(float eski, float yeni) => $"%{(yeni / eski - 1) * 100:F0}";
+            int bg = Mathf.RoundToInt(b.Peak().hp) - Mathf.RoundToInt(a.Peak().hp);
             return u switch
             {
                 Up.Engine or Up.Turbo => $"+{bg} bg",
@@ -472,7 +476,7 @@ namespace Yanlama
                 Up.Susp => b.kF > a.kF ? $"{Yuzde(a.kF, b.kF)} sert, ayar açılır" : "ayar açılır",
                 Up.Brakes => $"{Yuzde(a.brakeF, b.brakeF)} güçlü fren",
                 Up.Tyres => $"{Yuzde(a.muR, b.muR)} fazla tutunma",
-                Up.Weight => $"{b.mass - a.mass:F0} kg",
+                Up.Weight => $"ton başına {x.BgTon:F0} yerine {y.BgTon:F0} bg",
                 _ => $"teker {a.maxSteer:F0}° yerine {b.maxSteer:F0}° döner"
             };
         }
@@ -500,7 +504,7 @@ namespace Yanlama
             }
         }
 
-        void Pick(string title, string[] n, int cur, Action<int> a, int[] cost = null, string key = null, int foc = -1)
+        void Pick(string title, string[] n, int cur, Action<int> a, int[] cost = null, string key = null, int foc = -1, bool agir = false)
         {
             L(title, "grup", list);
             var r = E("satir sar", list);
@@ -508,7 +512,7 @@ namespace Yanlama
             {
                 int k = i;
                 bool own = cost == null || cost[i] == 0 || G.Owns(key + i);
-                B(n[i] + (own ? "" : "  " + M(cost[i])), () =>
+                var b = B(n[i] + (agir && i != cur ? KiloEki(() => a(k)) : "") + (own ? "" : "  " + M(cost[i])), () =>
                 {
                     if (!own)
                     {
@@ -524,13 +528,22 @@ namespace Yanlama
                         Bak(foc);
                     Again();
                 }, r, i == cur ? "secili" : "");
+                if (i != cur && agir)
+                    Onizle(b, () => a(k));
             }
+        }
+
+        /// Fare düğmenin üstündeyken kartta takılınca olacak hâli gösterir.
+        void Onizle(VisualElement e, Action degis)
+        {
+            e.RegisterCallback<PointerEnterEvent>(_ => Stats(Olsa(degis)));
+            e.RegisterCallback<PointerLeaveEvent>(_ => Stats());
         }
 
         void Part(string n, int cost, string key, Func<bool> get, Action<bool> set, VisualElement r, int foc)
         {
             bool own = G.Owns(key);
-            B(n + (own ? "" : "  " + M(cost)), () =>
+            var b = B(n + (get() ? "" : KiloEki(() => set(true))) + (own ? "" : "  " + M(cost)), () =>
             {
                 if (!own)
                 {
@@ -545,6 +558,7 @@ namespace Yanlama
                 Bak(foc);
                 Again();
             }, r, get() ? "secili" : "");
+            Onizle(b, () => set(!get()));
         }
 
         void LookTab()
@@ -564,7 +578,7 @@ namespace Yanlama
                 c.rim = k;
                 if (k > 0 && c.rimR < .20f)
                     c.rimR = .20f;
-            }, new[]{0, 1400, 2600, 3200}, "rim", 3);
+            }, new[]{0, 1400, 2600, 3200}, "rim", 3, true);
             L("Jant rengi", "grup", list);
             Swatch(RimCols, c.rimCol, q =>
             {
@@ -584,15 +598,15 @@ namespace Yanlama
             Part("Çamurluk kabartma", 2600, "flr", () => c.flares, v => c.flares = v, r, 0);
             Part("Kaput ızgarası", 1100, "vnt", () => c.vents, v => c.vents = v, r, 1);
             Part("Cam bandı", 150, "str", () => c.strip, v => c.strip = v, r, 1);
-            Pick("Arka kanat", new[]{"Yok", "Ördek kuyruğu", "Yarış kanadı"}, c.rear, k => c.rear = k, new[]{0, 600, 2200}, "rear", 2);
+            Pick("Arka kanat", new[]{"Yok", "Ördek kuyruğu", "Yarış kanadı"}, c.rear, k => c.rear = k, new[]{0, 600, 2200}, "rear", 2, true);
             Sld("Cam filmi", c.tint, 0, 1, v => $"%{v * 100:F0}", v =>
             {
                 c.tint = v;
                 G.vis.Apply(CarSpec.Get(c.id), c);
             }, true);
-            Pick("Alt neon", new[]{"Yok", "Mavi", "Mor", "Yeşil", "Kırmızı", "Turkuaz"}, c.neon, k => c.neon = k, new[]{0, 900, 900, 900, 900, 900}, "neon", 0);
-            Pick("Koltuk", new[]{"Fabrika", "Yarış koltuğu"}, c.seat, k => c.seat = k, new[]{0, 1200}, "seat", 5);
-            Pick("Direksiyon", new[]{"Fabrika", "Spor, üç kollu"}, c.wheel, k => c.wheel = k, new[]{0, 600}, "whl", 5);
+            Pick("Alt neon", new[]{"Yok", "Mavi", "Mor", "Yeşil", "Kırmızı", "Turkuaz"}, c.neon, k => c.neon = k, new[]{0, 900, 900, 900, 900, 900}, "neon", 0, true);
+            Pick("Koltuk", new[]{"Fabrika", "Yarış koltuğu"}, c.seat, k => c.seat = k, new[]{0, 1200}, "seat", 5, true);
+            Pick("Direksiyon", new[]{"Fabrika", "Spor, üç kollu"}, c.wheel, k => c.wheel = k, new[]{0, 600}, "whl", 5, true);
             L("İç donanım", "grup", list);
             r = E("satir sar", list);
             Part("Takla kafesi", 1800, "cage", () => c.cage, v => c.cage = v, r, 5);
@@ -667,15 +681,24 @@ namespace Yanlama
             Again();
         }, p);
 
+        /// Açık ayar listesindeki kaydırıcılar: ayar başka yoldan değişince onlar da yerine gelsin.
+        readonly Dictionary<int, Slider> kaydirici = new();
+
         void AyarKaydirici(int t, CarSave c)
         {
             var d = Tn.Defs[t];
-            Sld(d.title, c.tune[t], d.min, d.max, v => AyarYazi(t, v, d, c), v => AyarDegis(t, v), true, d.info);
+            kaydirici[t] = Sld(d.title, c.tune[t], d.min, d.max, v => AyarYazi(t, v, d, c), v => AyarDegis(t, v), true, d.info);
         }
 
         /// Ayarı arabaya hemen uygular: araba gözünün önünde alçalır, eğri ve sayılar değişir.
         public void AyarDegis(int t, float v)
         {
+            if (kaydirici.TryGetValue(t, out var kay) && !Mathf.Approximately(kay.value, v))
+            {
+                kay.value = v; // kaydırıcı buraya yeniden gelir
+                return;
+            }
+
             var c = G.Car;
             var m = G.vis.meta;
             c.tune[t] = v;

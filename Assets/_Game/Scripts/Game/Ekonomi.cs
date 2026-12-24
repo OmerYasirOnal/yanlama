@@ -42,7 +42,7 @@ namespace Yanlama
             new[]{1000, 4500, 12000}, // süspansiyon
             new[]{1300, 3500, 9000}, // fren
             new[]{1500, 3500, 8000}, // lastik
-            new[]{1600, 4500, 12000}, // hafifletme
+            new[]{1500, 3500, 9000}, // hafifletme
             new[]{900, 2800, 7000} // direksiyon
         };
 

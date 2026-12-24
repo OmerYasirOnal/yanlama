@@ -92,7 +92,7 @@ namespace Yanlama
         public PowerGraph()
         {
             generateVisualContent += Draw;
-            style.height = 170;
+            style.height = 150;
             style.marginTop = 10;
         }
 

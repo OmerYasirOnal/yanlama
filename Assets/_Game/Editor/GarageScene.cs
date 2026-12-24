@@ -61,6 +61,25 @@ namespace Yanlama.EditorTools
             return g;
         }
 
+        /// Zeminde yağ lekesi. Yer ve boy metre.
+        static void Leke(Transform p, float x, float z, float boy, float yon)
+        {
+            var g = new GameObject("leke");
+            g.transform.SetParent(p, false);
+            g.transform.localPosition = new Vector3(x, .004f, z);
+            g.transform.localRotation = Quaternion.Euler(0, yon, 0);
+            float h = boy / 2;
+            var me = new Mesh{name = "leke"};
+            me.SetVertices(new Vector3[]{new(-h, 0, -h), new(-h, 0, h), new(h, 0, h), new(h, 0, -h)});
+            me.SetUVs(0, new Vector2[]{new(0, 0), new(0, 1), new(1, 1), new(1, 0)});
+            me.SetTriangles(new[]{0, 1, 2, 0, 2, 3}, 0);
+            me.RecalculateNormals();
+            me.RecalculateTangents();
+            made.Add(me);
+            g.AddComponent<MeshFilter>().sharedMesh = me;
+            g.AddComponent<MeshRenderer>().sharedMaterial = Mats.Get("g_leke");
+        }
+
         static void Put(Transform p, string model, Vector3 at, float ry, float s = 1)
         {
             var a = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Art/Prefabs/" + model + ".prefab");
@@ -88,6 +107,10 @@ namespace Yanlama.EditorTools
             var t = g.transform;
             const float X = 9, Z = 8.5f, H = 4.4f;
             Box(t, "zemin_yol", new(0, -.1f, 0), new(X * 2, .2f, Z * 2), "g_zemin");
+            Leke(t, 1.9f, 1.4f, 1.1f, 20);
+            Leke(t, -2.7f, -.8f, .8f, 140);
+            Leke(t, 2.6f, -2.3f, 1.5f, 75);
+            Leke(t, -1.6f, 3.4f, .6f, 250);
             Box(t, "tavan", new(0, H + .1f, 0), new(X * 2, .2f, Z * 2), "g_tavan");
             Box(t, "duvar", new(0, H / 2, -Z - .1f), new(X * 2, H, .2f), "g_duvar");
             Box(t, "duvar", new(-X - .1f, H / 2, 0), new(.2f, H, Z * 2), "g_duvar");
