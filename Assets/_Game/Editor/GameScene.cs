@@ -141,10 +141,28 @@ namespace Yanlama.EditorTools
             PlayerSettings.SplashScreen.showUnityLogo = false;
             PlayerSettings.gcIncremental = true;
             PlayerSettings.enableFrameTimingStats = true;
+            Simge("Assets/_Game/Simge/simge.png");
             Time.fixedDeltaTime = .005f;
             Time.maximumDeltaTime = .05f;
             AssetDatabase.SaveAssets();
             return "ayar tamam " + o;
+        }
+
+        /// Uygulama simgesi: 1024'lük tek resim, küçük boyları Unity çıkarır.
+        static void Simge(string yol)
+        {
+            var im = (TextureImporter)AssetImporter.GetAtPath(yol);
+            if (im.textureCompression != TextureImporterCompression.Uncompressed)
+            {
+                im.textureCompression = TextureImporterCompression.Uncompressed;
+                im.alphaIsTransparency = true;
+                im.mipmapEnabled = false;
+                im.SaveAndReimport();
+            }
+
+            var h = UnityEditor.Build.NamedBuildTarget.Standalone;
+            var t = AssetDatabase.LoadAssetAtPath<Texture2D>(yol);
+            PlayerSettings.SetIcons(h, PlayerSettings.GetIconSizes(h, IconKind.Any).Select(_ => t).ToArray(), IconKind.Any);
         }
 
         public static string Player()
