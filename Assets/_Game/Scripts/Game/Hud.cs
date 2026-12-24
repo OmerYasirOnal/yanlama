@@ -138,8 +138,8 @@ namespace Yanlama
             }, ag);
             L(r.level switch
             {
-                0 => "Bol tutunma, çekiş kontrolü, otomatik vites. Kaydır, eğlen.",
-                1 => "Gerçek tutunma. Yanlamada direksiyon sana az yardım eder.",
+                0 => "Bol tutunma, çekiş kontrolü, otomatik vites. El freniyle yanlar.",
+                1 => "Gerçek tutunma. Yanlarken ters direksiyonu araba senin yerine yapar.",
                 _ => "Yardım yok. Düz vites, lastik ısısı, motor stop edebilir."
             }, "soluk", p);
             var o = E("satir sar", p);
@@ -254,13 +254,25 @@ namespace Yanlama
             }
 
             L("Oyun kolu da çalışır: tetikler gaz ve fren, A el freni, X B vites, Y kamera.", "soluk", p).style.marginTop = 8;
-            L("Yanlamak için: ikinci vites, viraja gir, el frenini kısa çek, gazı aç ve direksiyonu kaydığın yöne çevir.", "soluk", p);
+            tarif = L("", "sb", p);
+            tarif.style.whiteSpace = WhiteSpace.Normal;
+            tarif.style.marginTop = 8;
             var b = B("Anladım", () => Help(false), p, "secili");
             b.style.alignSelf = Align.FlexEnd;
             b.style.marginTop = 10;
             Show(help, false);
         }
 
-        public void Help(bool v) => Show(help, v);
+        Label tarif;
+
+        /// Yanlama tarifi sürüş düzeyine göre değişir: yardım açıkken ters direksiyonu araba yapar.
+        public void Help(bool v)
+        {
+            tarif.text = G.data.real.counter
+                ? "Yanlamak için: dönerken gazı ve yön tuşunu birlikte basılı tut. Kopmazsa Boşluk tuşuna kısa bas. Öbür yana geçmek için ters yöne bas."
+                : "Yanlamak için: ikinci viteste viraja gir, Boşluk tuşuna kısa bas, gazı aç ve direksiyonu kaydığın yöne çevir.";
+            Show(help, v);
+        }
+
     }
 }
