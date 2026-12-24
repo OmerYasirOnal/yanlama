@@ -168,13 +168,13 @@ namespace Yanlama
             }
 
             new Paket{a = a.Reinterpret<float3>(), b = b.Reinterpret<float3>(), g = g.Reinterpret<float4>(), uv = p.uv, v = p.v, tu = tu}.Run();
-            p.inst.MarkDynamic();
             p.inst.SetVertexBufferParams(c, Layout);
             p.inst.SetVertexBufferData(p.v, 0, 0, c, 0, Quick);
             p.inst.SetVertexBufferData(tu, 0, 0, c, 1, Quick);
             var bb = p.b;
             bb.Expand(1.2f);
             p.inst.bounds = bb;
+            p.inst.UploadMeshData(true);    // işlemcide yalnız p.v durur, ağın ikinci kopyası atılır
             p.f.sharedMesh = p.inst;
             int s = Array.FindIndex(p.mats0, m => m && m.name == "paint");
             if (s < 0)
@@ -548,7 +548,8 @@ namespace Yanlama
             {
                 if (q.last.depth <= 0)
                     continue;
-                q.inst.SetVertexBufferData(q.v, 0, 0, q.v.Length, 0, Quick);
+                using (var gb = q.inst.GetVertexBuffer(0))
+                    gb.SetData(q.v);
                 q.r.forceMeshLod = 0;    // seyreltilmiş ağın köşesi kıvrıma yetmez, arkadaki parça sacı deler
                 q.scratch |= q.a.IsCreated;
                 Stage(q, live, h);
@@ -745,9 +746,18 @@ namespace Yanlama
 
         static Mesh Yarisi(Part q, int yan)
         {
-            var ag = q.inst ? q.inst : q.src;
+            var ag = q.src;
             var m = Instantiate(ag);
             var v = ag.vertices;
+            if (q.inst)
+            {
+                var nn = new Vector3[v.Length];
+                for (int i = 0; i < v.Length; i++)
+                    (v[i], nn[i]) = (q.v[i].v, q.v[i].n);
+                m.vertices = v;
+                m.normals = nn;
+            }
+
             var b = new Bounds();
             bool ilk = true;
             for (int s = 0; s < ag.subMeshCount; s++)
