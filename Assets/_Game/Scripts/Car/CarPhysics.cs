@@ -9,13 +9,13 @@ namespace Yanlama
     {
         public int level = 1;
         public bool abs = true, tcs, counter = true, autoGear = true, autoClutch = true, stall, tyreHeat, mechDamage = true;
-        public float grip = 1, stability;
+        public float grip = 1;
         public static readonly string[] Names = {"Kolay", "Dengeli", "Simülasyon"};
         public static Realism Preset(int l) => l switch
         {
-            0 => new Realism{level = 0, abs = true, tcs = true, counter = true, autoGear = true, autoClutch = true, grip = 1.12f, stability = 1, mechDamage = false},
-            1 => new Realism{level = 1, abs = true, tcs = false, counter = true, autoGear = true, autoClutch = true, grip = 1, stability = .25f},
-            _ => new Realism{level = 2, abs = false, tcs = false, counter = false, autoGear = false, autoClutch = true, stall = true, tyreHeat = true, grip = 1, stability = 0}};
+            0 => new Realism{level = 0, abs = true, tcs = true, counter = true, autoGear = true, autoClutch = true, grip = 1.12f, mechDamage = false},
+            1 => new Realism{level = 1, abs = true, tcs = false, counter = true, autoGear = true, autoClutch = true, grip = 1},
+            _ => new Realism{level = 2, abs = false, tcs = false, counter = false, autoGear = false, autoClutch = true, stall = true, tyreHeat = true, grip = 1}};
     }
 
     /// Kendi araç fiziğimiz: 200 Hz gövde, 800 Hz teker ve aktarma.
@@ -62,6 +62,16 @@ namespace Yanlama
         float autoT;
         bool reverseArm;
         static readonly float[] Ang = {-58, -30, 0, 30, 58};
+        float kayma, derin, kaymaHizi, tepeAci;
+        Vector3 gidis;
+        /// Elin tekeri döndürme hızı, derece/sn (direksiyonda yaklaşık 1400: ustanın savurduğu hız).
+        const float ElHizi = 110;
+        /// Yanlamada el: açı farkına, savrulma hızına ve savrulmayı önceden görmeye verdiği karşılık.
+        const float ElFark = .8f, ElSonum = .2f, ElOngoru = .14f;
+        /// Tam tuşun istediği yanlama açısı. Araba bunun 5-10 derece altında oturur.
+        const float YanAci = 43, YanAciKolay = 34;
+        /// Hızlı giderken tam tuşun istediği lastik kayması, tutunma tepesine oranı.
+        const float HizliPay = .55f;
         const int SUB = 4;
         const float IW = 1.15f, MU = 34;
         public void Setup(CarSpec s, CarSave c, Realism r, float axF, float axR, float tyreR, float track)
@@ -75,6 +85,7 @@ namespace Yanlama
             this.track = track;
             mask = ~((1 << 9) | (1 << 2) | (1 << 8));
             live = Live.From(s, c);
+            tepeAci = Mathf.Atan(.172f * live.peak) * Mathf.Rad2Deg;
             float wb = axF - axR;
             rb.mass = live.mass;
             rb.centerOfMass = new Vector3(0, live.cgH, axR + wb * live.frontW);
@@ -109,7 +120,8 @@ namespace Yanlama
             rb.position = p;
             rb.rotation = q;
             rb.linearVelocity = rb.angularVelocity = Vector3.zero;
-            lastV = Vector3.zero;
+            lastV = gidis = Vector3.zero;
+            kayma = derin = kaymaHizi = steerDeg = 0;
             foreach (var w in W)
             {
                 w.omega = w.sx = w.sy = w.yv = 0;
@@ -213,13 +225,6 @@ namespace Yanlama
             float q = .5f * 1.22f * speed * speed;
             rb.AddForceAtPosition(-up * (q * (live.dfF * 1.5f - .06f)), transform.TransformPoint(0, .4f, axF));
             rb.AddForceAtPosition(-up * (q * (live.dfR * 1.7f - .08f)), transform.TransformPoint(0, .7f, axR));
-            if (real.stability > 0 && Grounded >= 2 && Mathf.Abs(speed) > 4)
-            {
-                float yr = Vector3.Dot(rb.angularVelocity, up);
-                float over = Mathf.Max(0, Mathf.Abs(driftAngle) - 32) / 20;
-                if (over > 0 && yr * driftAngle < 0)
-                    rb.AddTorque(up * (-yr * live.mass * 1.5f * 2.2f * real.stability * Mathf.Min(over, 1.5f)));
-            }
 
             engineHeat = Mathf.MoveTowards(engineHeat, 72 + 22 * load * (rpm / live.redline) + (1 - coolHp) * 75 * (.3f + load), dt * 1.6f);
             if (real.mechDamage && engineHeat > 118)
@@ -238,27 +243,56 @@ namespace Yanlama
             }
         }
 
+        /// Direksiyon: önce ön tekerlerin gittiği yön bulunur (o açıda lastik yana kuvvet üretmez), sonra üstüne
+        /// lastiğin istenen kayma açısı eklenir. Yön tuşu normal dönüşte en iyi tutunmayı, yanlamada istenen açıyı verir.
         void Steering(float dt, Vector3 flat)
         {
-            float sp = Mathf.Abs(speed), max = live.maxSteer;
+            float max = live.maxSteer, yon = Mathf.Clamp(inSteer, -1, 1);
+            float serbest = SerbestAci(max);
             float target;
             if (real.counter)
             {
-                float lim = Mathf.Lerp(max, Mathf.Max(6.5f, max * .20f), Mathf.InverseLerp(3, 34, sp));
-                float da = driftAngle;
-                float self = Mathf.Abs(da) > 3 && speed > 3 ? Mathf.Clamp(da * (real.level == 0 ? .92f : .80f), -max, max) : 0;
-                self -= Vector3.Dot(rb.angularVelocity, transform.up) * Mathf.Rad2Deg * (real.level == 0 ? .16f : .11f) * Mathf.InverseLerp(5, 16, Mathf.Abs(da));
-                float opp = Mathf.Abs(self) > 1 && Mathf.Sign(inSteer) == Mathf.Sign(self) ? max : lim;
-                target = Mathf.Clamp(inSteer * Mathf.Lerp(lim, opp, Mathf.InverseLerp(4, 16, Mathf.Abs(da))) + self, -max, max);
+                float aci = -driftAngle;
+                float savrulma = KaymaHizi(dt, flat);
+                YanlamaDurumu(dt, aci);
+
+                // normal dönüş: tam tuş lastiği tutunma tepesinde tutar, tuş bırakılınca direksiyon düzelir
+                float hizli = Mathf.InverseLerp(18, 28, speed);
+                float birak = Mathf.InverseLerp(1.5f, 6, Mathf.Abs(aci)) * (1 - Mathf.Abs(yon));
+                float kaymaPayi = yon * tepeAci * Mathf.Lerp(1, HizliPay, hizli);
+                float donus = serbest * Mathf.Clamp01(Mathf.Abs(yon) * 2 + birak) + kaymaPayi - aci * .3f * birak;
+
+                // hızlıyken gaz ya da el freni istemedikçe arka kopmaz: burun fazla içeri girince direksiyon biraz açılır
+                float fazla = Mathf.Max(0, Mathf.Abs(aci) - 2.5f) * Mathf.Sign(aci);
+                donus -= (fazla * 1.5f + savrulma * .1f) * hizli * (1 - inThr) * (1 - inHand);
+
+                // savrulurken direksiyon, araba oraya varmadan karşılamaya başlar
+                float onde = serbest - savrulma * ElOngoru;
+
+                // yanlama: tuş istenen açıdır; el freniyle kazanılan fazladan açı yavaşça geri alınır
+                float hedef = yon * Mathf.Min((real.level == 0 ? YanAciKolay : YanAci) + derin, max);
+                float fark = (hedef - aci) * ElFark - savrulma * ElSonum;
+                float yanlama = onde + Mathf.Clamp(fark, -tepeAci * 1.3f, tepeAci * 1.1f * Mathf.Abs(yon) + tepeAci * .3f);
+                if (yon < 0 || yon == 0 && aci < 0)
+                    yanlama = onde + Mathf.Clamp(fark, -tepeAci * 1.1f * Mathf.Abs(yon) - tepeAci * .3f, tepeAci * 1.3f);
+
+                target = Mathf.Lerp(donus, yanlama, kayma);
             }
             else
             {
-                float self = speed > 4 ? Mathf.Clamp(driftAngle * .45f * (1 - Mathf.Abs(inSteer)), -max, max) : 0;
-                target = inSteer * Mathf.Lerp(max, max * .62f, Mathf.InverseLerp(8, 45, sp)) + self;
+                // yardımsız: el direksiyonu çevirir, bırakınca kaster tekerleri gidilen yöne döndürür
+                float el = yon * Mathf.Lerp(max, max * .62f, Mathf.InverseLerp(8, 45, Mathf.Abs(speed)));
+                target = el + serbest * .92f * (1 - Mathf.Abs(yon));
             }
 
-            float rate = (real.counter ? 260 : 210) * (1 + .3f * (save?.up[Up.Steer] ?? 0));
-            steerDeg = Mathf.MoveTowards(steerDeg, target, rate * dt * Mathf.Clamp(Mathf.Abs(target - steerDeg) / 9f, .22f, 1.4f));
+            // park hızında yön tuşu doğrudan teker açısıdır
+            target = Mathf.Lerp(yon * max, target, Mathf.InverseLerp(2, 6, speed));
+            target = Mathf.Clamp(target, -max, max);
+
+            // el direksiyonu ElHizi ile çevirir; tekerin kendiliğinden döndüğü yönde eller yalnız bırakır, daha hızlıdır
+            bool kendi = Mathf.Abs(serbest) > 3 && (target - steerDeg) * (serbest - steerDeg) > 0;
+            float rate = ElHizi * (kendi ? 1.5f : 1) * (1 + .08f * (save?.up[Up.Steer] ?? 0));
+            steerDeg = Mathf.MoveTowards(steerDeg, target, rate * dt);
             float wb = wheelbase;
             for (int i = 0; i < 2; i++)
             {
@@ -276,6 +310,49 @@ namespace Yanlama
 
             W[2].steer = W[2].bent;
             W[3].steer = W[3].bent;
+        }
+
+        /// Ön dingilin gerçekten gittiği yön, gövdeye göre derece (sağ artı).
+        float SerbestAci(float max)
+        {
+            var v = rb.GetPointVelocity(transform.TransformPoint(0, .3f, axF));
+            float ileri = Vector3.Dot(v, transform.forward), yan = Vector3.Dot(v, transform.right);
+            if (ileri < 1)
+                return 0;
+            return Mathf.Clamp(Mathf.Atan2(yan, ileri) * Mathf.Rad2Deg, -max, max);
+        }
+
+        /// Kayma açısının değişme hızı (derece/sn): gövdenin dönüşü eksi gidilen yönün dönüşü.
+        float KaymaHizi(float dt, Vector3 flat)
+        {
+            var yer = Vector3.ProjectOnPlane(flat, Vector3.up);
+            float yolDonus = 0;
+            if (yer.magnitude > 3 && gidis.magnitude > 3)
+                yolDonus = Vector3.SignedAngle(gidis, yer, Vector3.up) / dt;
+            gidis = yer;
+            float ham = Vector3.Dot(rb.angularVelocity, transform.up) * Mathf.Rad2Deg - yolDonus;
+            kaymaHizi = Mathf.Lerp(kaymaHizi, ham, .15f);
+            return kaymaHizi;
+        }
+
+        /// kayma: 0 normal sürüş, 1 yanlama. Çabuk girer, sağdan sola geçerken kopmasın diye yavaş çıkar.
+        void YanlamaDurumu(float dt, float aci)
+        {
+            float olmali = speed > 3 ? Mathf.InverseLerp(8, 14, Mathf.Abs(aci)) : 0;
+            kayma = Mathf.MoveTowards(kayma, olmali, dt * (olmali > kayma ? 10 : 2));
+            bool elFreni = inHand > .5f && kayma > .5f;
+            derin = Mathf.MoveTowards(derin, elFreni ? 25 : 0, dt * (elFreni ? 50 : 12));
+        }
+
+        /// Yalnız Kolay: açı büyürken ya da hızla açılırken gazın bir kısmı kesilir, araba kendi etrafında dönmez.
+        float KolayGaz()
+        {
+            float aci = -driftAngle;
+            if (Mathf.Abs(aci) < 15 || gear < 1)
+                return 1;
+            float acilma = Mathf.Max(0, kaymaHizi * Mathf.Sign(aci));
+            float asiri = Mathf.Abs(aci) - 32 + acilma * .15f;
+            return Mathf.Clamp(1 - asiri * .05f, .25f, 1);
         }
 
         void Controls(float dt)
@@ -331,6 +408,8 @@ namespace Yanlama
                 }
             }
 
+            if (real.level == 0)
+                want *= KolayGaz();
             thr = Mathf.MoveTowards(thr, want, dt * 14);
             if (prevThr > .55f && thr < .35f && boost > .22f)
             {
