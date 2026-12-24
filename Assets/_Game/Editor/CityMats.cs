@@ -85,6 +85,18 @@ namespace Yanlama.EditorTools
                     return m;
                 }
 
+                case "g_leke":
+                {
+                    var m = Raw(n, "leke_d", .62f);
+                    m.SetFloat("_SurfaceType", 1);
+                    m.SetFloat("_BlendMode", 0);
+                    m.SetFloat("_ZWrite", 0);
+                    // saydam kenar ışığı yansıtmasın, yoksa lekenin karesi görünür
+                    m.SetFloat("_EnableBlendModePreserveSpecularLighting", 0);
+                    HDMaterial.ValidateMaterial(m);
+                    return m;
+                }
+
                 case "kasis":
                     return Raw(n, "kasis_d", .35f);
                 case "betondirek":
@@ -202,7 +214,7 @@ namespace Yanlama.EditorTools
                 }
 
                 case "g_zemin":
-                    return L(n, "FFFFFF", .72f, "garage_floor", 4f, .7f);
+                    return L(n, "8A898A", .90f, "concrete_floor_worn_001", 3.6f, .6f);
                 case "g_duvar":
                     return L(n, "D6D3CC", .3f, "painted_plaster_wall", 3.4f);
                 case "g_tugla":

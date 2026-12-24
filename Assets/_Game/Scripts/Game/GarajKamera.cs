@@ -20,6 +20,8 @@ namespace Yanlama
         }
 
         // g: şimdiki değer, t: gidilecek değer. Yön, kameranın arabaya göre durduğu yer: 0 ön, 90 sağ yan, 180 arka.
+        /// Arabanın bastığı zemin. Kamera zemine bağlıdır: yükseklik ayarında araba alçalır, kamera yerinde kalır.
+        float zemin;
         float gy = 32, gp = 6, gd = 5.2f;
         float tgy = 32, tgp = 6, tgd = 5.2f;
         Vector3 gt, tgt;
@@ -102,8 +104,11 @@ namespace Yanlama
             float ister = gd * olcek, d = Mathf.Min(ister, EnUzak);
             float yari = Mathf.Tan(19 * Mathf.Deg2Rad) * ister / d;
             float yana = kayma * d * yari * cam.aspect;
-            var q = t.rotation * Quaternion.Euler(gp, gy + 180, 0);
-            var piv = t.TransformPoint(gt);
+            if (Physics.Raycast(t.position + Vector3.up * .5f, Vector3.down, out var yer, 3, 1, QueryTriggerInteraction.Ignore))
+                zemin = yer.point.y;
+            var duz = Quaternion.Euler(0, t.eulerAngles.y, 0);
+            var q = duz * Quaternion.Euler(gp, gy + 180, 0);
+            var piv = new Vector3(t.position.x, zemin, t.position.z) + duz * gt;
             cam.transform.SetPositionAndRotation(piv - q * Vector3.forward * d - q * Vector3.right * yana, q);
             return 2 * Mathf.Atan(yari) * Mathf.Rad2Deg;
         }

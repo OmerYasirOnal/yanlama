@@ -13,7 +13,7 @@ namespace Yanlama
             public string title, info;
             public string[] lv;
 
-            /// "Orta turbo: 1,3 bar" yerine "Orta turbo"; kısa ad tek başına anlaşılmıyorsa parça adı başa gelir
+            /// "Orta turbo: en çok 1,3 bar" yerine "Orta turbo"; kısa ad tek başına anlaşılmıyorsa parça adı başa gelir
             public string KisaAd(int kademe)
             {
                 string ad = lv[kademe].Split(':')[0];
@@ -24,7 +24,7 @@ namespace Yanlama
         public static readonly Def[] Defs =
         {
             new() {title = "Motor", info = "Tork ve devir sınırı artar.", lv = new[]{"Fabrika", "Sokak: eksantrik, emme", "Spor: dövme piston", "Yarış: tam yapım motor"}},
-            new() {title = "Turbo", info = "Basınç gücü katlar. Büyük salyangoz geç dolar, sert vurur.", lv = new[]{"Fabrika", "Küçük turbo: 0,8 bar", "Orta turbo: 1,3 bar", "Büyük turbo: 1,9 bar"}},
+            new() {title = "Turbo", info = "Basınç gücü katlar. Büyük salyangoz geç dolar, sert vurur.", lv = new[]{"Fabrika", "Küçük turbo: en çok 0,8 bar", "Orta turbo: en çok 1,3 bar", "Büyük turbo: en çok 1,9 bar"}},
             new() {title = "Egzoz", info = "Ses açılır, turbo erken dolar, geri tepme alevi gelir.", lv = new[]{"Fabrika", "Spor susturucu", "Düz boru", "Titanyum hat"}},
             new() {title = "Şanzıman", info = "Vites geçişi hızlanır, dişli oranları ayarlanır.", lv = new[]{"Fabrika", "Kısa kollu", "Sıkı oranlı", "Dog box, sıralı"}},
             new() {title = "Diferansiyel", info = "Kilitli diferansiyel iki arka tekeri birlikte döndürür: yanlamanın anahtarı.", lv = new[]{"Fabrika", "1,5 yollu kilit", "2 yollu kilit", "Ayarlı yarış kiliti"}},
