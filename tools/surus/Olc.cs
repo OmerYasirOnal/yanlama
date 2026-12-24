@@ -221,6 +221,44 @@ static class Olc
         return (spin ? -1 : sure == 0 ? 9 : sure, tepe);
     }
 
+    /// Geçiş %3 eğimde dört yönde, asfaltta, toprakta ve asfalttan toprağa çıkarken: kaçında spin, en büyük açı.
+    static (int spin, int n, float tepe) ZorGecis(CarSave s)
+    {
+        int spin = 0, n = 0;
+        float tepe = 0;
+        foreach (string zemin in new[]{"zemin_yol", "zemin_arsa", "gecis"})
+            foreach (float bekle in new[]{1.2f, 1.55f, 2f, 2.6f})
+                for (int yon = 0; yon < 4; yon++)
+                {
+                    float ex = .03f * MathF.Sin(yon * MathF.PI / 2), ez = .03f * MathF.Cos(yon * MathF.PI / 2), pay = 0;
+                    Physics.Zemin = zemin == "gecis" ? "zemin_yol" : zemin;
+                    Kur(s, 1, 50, 2);
+                    Physics.Yukseklik = (x, z) => (ex * x + ez * z) * pay;
+                    bool dondu = false;
+                    Sur(bekle + 3, t =>
+                    {
+                        pay = MathF.Min(1, t * 2);
+                        if (zemin == "gecis" && t > bekle + .4f)
+                            Physics.Zemin = "zemin_arsa";
+                        c.inThr = t < .45f ? 0 : 1;
+                        c.inHand = t < .45f ? 1 : 0;
+                        c.inSteer = t < bekle ? 1 : -1;
+                    }, t =>
+                    {
+                        dondu |= MathF.Abs(Aci()) > 75;
+                        if (t > bekle)
+                            tepe = MathF.Max(tepe, -Aci());
+                    });
+                    n++;
+                    if (dondu)
+                        spin++;
+                }
+
+        Physics.Zemin = "zemin_yol";
+        Physics.Yukseklik = null;
+        return (spin, n, tepe);
+    }
+
     static float enIyiG; // son Yanal ölçümünde çeyrek saniye tutulan en yüksek ivme
     /// Eğimli ve dalgalı caddede yön tuşuna basmadan tam gaz kalkış; iki kez yandan dürtülür.
     /// Dürtmeden 1 saniye sonra kalan en büyük açı: araba kuyruk sallamayı kendi kesmeli.
@@ -375,6 +413,9 @@ static class Olc
             var r = Alti().Select(a => (a.ad, g: YokusTut(a.s, false, e), el: YokusTut(a.s, true, e))).ToList();
             Satir(r.All(q => q.g <= 45 && q.el <= 45), $"%{e * 100:F0} yokuşta 10 sn tutma, açı en çok 45°", string.Join("  ", r.Select(q => $"{q.ad} {q.g:F0}/{q.el:F0}°")));
         }
+
+        var zg = Alti().Select(a => (a.ad, d: ZorGecis(a.s))).ToList();
+        Satir(zg.All(q => q.d.spin == 0 && q.d.tepe <= 60), "geçiş eğimde ve toprakta: spin yok, 60°", string.Join("  ", zg.Select(q => $"{q.ad} spin {q.d.spin}/{q.d.n} tepe {q.d.tepe:F0}°")));
 
         var da = Alti().Select(a => (a.ad, d: Dalis(a.s))).ToList();
         Satir(da.All(q => q.d.spin == 0 && q.d.tepe <= 60), "yavaşken birden tam gaz tam yön: spin yok, 60°", string.Join("  ", da.Select(q => $"{q.ad} spin {q.d.spin}/{q.d.n} tepe {q.d.tepe:F0}°")));

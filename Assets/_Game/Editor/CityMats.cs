@@ -234,7 +234,12 @@ namespace Yanlama.EditorTools
                 }
 
                 case "g_zemin":
-                    return L(n, "8A898A", .90f, "concrete_floor_worn_001", 3.6f, .6f);
+                {
+                    var m = L(n, "8A898A", .95f, "concrete_floor_worn_001", 3.6f, .35f);
+                    m.SetFloat("_SmoothnessRemapMin", .68f); // cilalı beton: araba yansısın
+                    return m;
+                }
+
                 case "g_duvar":
                     return L(n, "D6D3CC", .3f, "painted_plaster_wall", 3.4f);
                 case "g_tugla":

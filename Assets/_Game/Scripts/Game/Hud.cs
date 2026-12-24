@@ -84,6 +84,7 @@ namespace Yanlama
             OzetUi();
             PauseUi();
             HelpUi();
+            KolUi();
             toast = L("", "kalin golge", root);
             Abs(toast, 0, null, 0, 250);
             toast.style.unityTextAlign = TextAnchor.MiddleCenter;
@@ -253,7 +254,7 @@ namespace Yanlama
                 L(t, "", r);
             }
 
-            L("Oyun kolu da çalışır: tetikler gaz ve fren, A el freni, X B vites, Y kamera.", "soluk", p).style.marginTop = 8;
+            L("Oyun kolu da çalışır: tetikler gaz ve fren, A el freni, X B vites, Y kamera. Garajda LB RB sekme, A seç, B kapat, menü tuşu SÜR.", "soluk", p).style.marginTop = 8;
             tarif = L("", "sb", p);
             tarif.style.whiteSpace = WhiteSpace.Normal;
             tarif.style.marginTop = 8;

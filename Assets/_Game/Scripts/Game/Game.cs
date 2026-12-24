@@ -269,7 +269,7 @@ namespace Yanlama
         {
             if (data.money < cost)
             {
-                Say($"{what} için {cost - data.money:N0} ₺ daha lazım");
+                Say($"{what} için {(cost - data.money).ToString("N0", new System.Globalization.CultureInfo("tr-TR"))} ₺ daha lazım");
                 return false;
             }
 

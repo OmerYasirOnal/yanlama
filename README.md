@@ -9,7 +9,7 @@ Bir Türk mahallesinde geçen, gerçekçi modifiye ve drift arabası oyunu. Unit
 | | |
 |---|---|
 | ![Drift alanında yanlama](docs/img/yanlama.jpg) | ![Garaj](docs/img/garaj.jpg) |
-| ![Çarşıdan geçiş](docs/img/carsi.jpg) | ![Mahalle, gece](docs/img/gece.jpg) |
+| ![Çarşıdan geçiş](docs/img/carsi.jpg) | ![Drift alanı, gece](docs/img/gece.jpg) |
 | ![Direğe çarpmış araba](docs/img/hasar.jpg) | ![Sürücü koltuğu](docs/img/ic-mekan.jpg) |
 
 Görüntüler oyunun içinden.
@@ -18,13 +18,13 @@ Görüntüler oyunun içinden.
 
 - **Üç araba**, içi, motoru ve dışıyla. On parça üçer kademe geliştiriliyor; süspansiyon, turbo basıncı, kamber, diferansiyel ve fren dengesi dahil 21 ayar var.
 - **Gerçekçi sürüş:** lastik, süspansiyon, turbo gecikmesi, vites ve diferansiyel ayrı ayrı hesaplanıyor. Üç düzey var: Kolay, Dengeli, Simülasyon.
-- **Parça ağırlığı:** her parçanın kilosu ve yeri var. Öne takılan turbo burnu ağırlaştırıyor, arkadan çıkan koltuk kıçı daha kolay koparıyor.
+- **Parça ağırlığı:** her parçanın kilosu ve yeri var. Öne takılan turbo burnu ağırlaştırıyor, arkadan çıkan koltuk kıçı daha kolay koparıyor. Garajda toplam kilo, ön ve arka denge, parça parça döküm var.
 - **Çarpma hasarı:** sac hıza göre katlanıyor, tampon düşüyor, cam çatlıyor. Tamir garajda, parayla.
-- **Mahalle:** dükkânlar, ara sokaklar ve bir drift alanı; öğle, ikindi, gün batımı ve gece.
+- **Mahalle:** dükkânlar, ara sokaklar ve gece projektörle aydınlanan bir drift alanı; öğle, ikindi, gün batımı ve gece.
 
 ## Eksikler
 
-- Sokakta başka araba ve insan yok. Drift alanı boş, gece karanlık.
+- Sokakta başka araba ve insan yok.
 - Oyun koluyla sürüş yazıldı ama gerçek kolla denenmedi. Garaj yalnız fareyle kullanılıyor.
 - Apple M4 Pro'da, 2560x1440 ve Dengeli kalitede ortalama 69 kare/sn ölçüldü. Ara ara takılıyor.
 - Seslerin karışımı kulakla ayarlanmadı.
@@ -70,11 +70,10 @@ Kod Claude Code ile birlikte yazıldı.
 
 Yapılacaklar [Issues](https://github.com/OmerYasirOnal/yanlama/issues) sayfasında. Sıradaki hedef **v0.1, indirilebilir ilk sürüm**:
 
-1. Drift alanını döşe, gece aydınlat
-2. Sokağa park etmiş arabalar koy
-3. Takılmaları azalt
-4. Garajı oyun koluyla da kullanılır yap
-5. Mac uygulamasını yayımla
+1. Sokağa park etmiş arabalar koy
+2. Takılmaları azalt
+3. Garajı oyun koluyla da kullanılır yap
+4. Mac uygulamasını yayımla
 
 Kaldığımız yer, komutlar ve bilinen eksikler: [docs/DURUM.md](docs/DURUM.md)
 
