@@ -168,6 +168,40 @@ static class Olc
         return tepe;
     }
 
+    /// Kolay'da kısa el freniyle giriş: üç hız, üç el freni süresi, düz ve %2 eğimde dört yön.
+    /// Kaçında 3 saniye sonra en az 20 derece tutulduğunu, spin sayısını ve deneme sayısını verir.
+    static (int tuttu, int spin, int n) KolayGiris(CarSave s)
+    {
+        int tuttu = 0, spin = 0, n = 0;
+        foreach (float kmh in new[]{40f, 48f, 56f})
+            foreach (float el in new[]{.3f, .45f, .7f})
+                for (int yon = -1; yon < 4; yon++)
+                {
+                    Kur(s, 0, kmh, 2);
+                    float e = yon < 0 ? 0 : .02f, ex = e * MathF.Sin(yon * MathF.PI / 2), ez = e * MathF.Cos(yon * MathF.PI / 2), pay = 0, orta = 0;
+                    Physics.Yukseklik = (x, z) => (ex * x + ez * z) * pay;
+                    bool dondu = false;
+                    Sur(4, t =>
+                    {
+                        pay = MathF.Min(1, t * 2);
+                        Tus(t < el ? 0 : 1, 0, 1, t < el);
+                    }, t =>
+                    {
+                        dondu |= Spin;
+                        if (t > 3)
+                            orta += Aci() * DT;
+                    });
+                    n++;
+                    if (dondu)
+                        spin++;
+                    else if (orta >= 20)
+                        tuttu++;
+                }
+
+        Physics.Yukseklik = null;
+        return (tuttu, spin, n);
+    }
+
     /// Yavaşken 1. viteste birden tam gaz ve tam yön: dört hız, düz ve %3 eğimde dört yön, asfalt ve toprak.
     /// Kaçında spin olduğunu, kaç deneme yapıldığını ve en büyük açıyı verir.
     static (int spin, int n, float tepe) Dalis(CarSave s)
@@ -202,8 +236,8 @@ static class Olc
         return (spin, n, tepe);
     }
 
-    /// Sağa yanlarken yön tuşu ters çevrilir: karşı yanda -25 dereceye oturma süresi (Kolay'da -12). Spin olursa -1, hiç oturmazsa 9
-    /// (Kolay'da güçsüz araba kaymadan dönebilir, bu hata sayılmaz).
+    /// Sağa yanlarken yön tuşu ters çevrilir: karşı yanda -25 dereceye (Kolay'da -20) varma süresi.
+    /// Spin olursa -1, hiç varmazsa 9.
     static (float sure, float tepe) Gecis(CarSave s, int duzey, float bekle)
     {
         Kur(s, duzey, 52, 2);
@@ -213,7 +247,7 @@ static class Olc
         Sur(bekle + 3.5f, t => Tus(t < .45f ? 0 : 1, 0, t < bekle ? 1 : -1, t < .45f), t =>
         {
             spin |= Spin;
-            if (sure == 0 && t > bekle && Aci() < (duzey == 0 ? -12 : -25))
+            if (sure == 0 && t > bekle && Aci() < (duzey == 0 ? -20 : -25))
                 sure = t - bekle;
             if (t > bekle)
                 tepe = MathF.Max(tepe, -Aci());
@@ -222,7 +256,7 @@ static class Olc
     }
 
     /// Geçiş %3 eğimde dört yönde, asfaltta, toprakta ve asfalttan toprağa çıkarken: kaçında spin, en büyük açı.
-    static (int spin, int n, float tepe) ZorGecis(CarSave s)
+    static (int spin, int n, float tepe) ZorGecis(CarSave s, int duzey)
     {
         int spin = 0, n = 0;
         float tepe = 0;
@@ -232,7 +266,7 @@ static class Olc
                 {
                     float ex = .03f * MathF.Sin(yon * MathF.PI / 2), ez = .03f * MathF.Cos(yon * MathF.PI / 2), pay = 0;
                     Physics.Zemin = zemin == "gecis" ? "zemin_yol" : zemin;
-                    Kur(s, 1, 50, 2);
+                    Kur(s, duzey, 50, 2);
                     Physics.Yukseklik = (x, z) => (ex * x + ez * z) * pay;
                     bool dondu = false;
                     Sur(bekle + 3, t =>
@@ -394,13 +428,21 @@ static class Olc
         Console.WriteLine($"{(tamam ? "TAMAM" : "KALDI")}  {ad,-44} {deger}");
     }
 
+    /// Tam tuşta tutulması gereken en az açı. Kolay'da yanlama kısa el freniyle başlar, yalnız gazla kaymamak hata değildir.
+    static float EnAzAci(int duzey, bool elle, string ad)
+    {
+        if (duzey == 0)
+            return elle ? 20 : 0;
+        return ad == "atmaca" ? 24 : 28;
+    }
+
     static void Tablo()
     {
         foreach (int d in new[]{0, 1})
             foreach (bool elle in new[]{false, true})
             {
                 var r = Alti().Select(a => (a.ad, t: Tut(a.s, d, elle))).ToList();
-                Satir(r.All(x => !x.t.spin && (d == 0 || x.t.ort >= (x.ad == "atmaca" ? 24 : 28) && x.t.ort < 42)), $"{Duzeyler[d]}: yön+gaz basılı, {(elle ? "el freniyle" : "gazla")} giriş",
+                Satir(r.All(x => !x.t.spin && x.t.ort < 42 && x.t.ort >= EnAzAci(d, elle, x.ad)), $"{Duzeyler[d]}: yön+gaz basılı, {(elle ? "el freniyle" : "gazla")} giriş",
                     string.Join("  ", r.Select(x => x.t.spin ? $"{x.ad} SPİN" : $"{x.ad} {x.t.ort:F0}°(tepe {x.t.tepe:F0}) {x.t.hiz:F0}km/sa v{x.t.vites}")));
                 if (d == 1)
                     Satir(r.All(x => x.t.dalga <= 3.5f), "   açının dalgalanması, en çok 3,5°", string.Join("  ", r.Select(x => $"{x.ad} {x.t.dalga:F1}")));
@@ -408,23 +450,30 @@ static class Olc
                     Satir(r.All(x => x.t.kesici <= 15), "   kesicide geçen süre, en çok %15", string.Join("  ", r.Select(x => $"{x.ad} %{x.t.kesici:F0}")));
             }
 
+        var kg = Alti().Select(a => (a.ad, d: KolayGiris(a.s))).ToList();
+        Satir(kg.All(q => q.d.spin == 0 && q.d.tuttu >= .9f * q.d.n), "Kolay: kısa el freniyle en az 20° tutar, %90", string.Join("  ", kg.Select(q => $"{q.ad} {q.d.tuttu}/{q.d.n}{(q.d.spin > 0 ? $" SPİN {q.d.spin}" : "")}")));
+
         foreach (float e in new[]{.02f, .05f})
         {
             var r = Alti().Select(a => (a.ad, g: YokusTut(a.s, false, e), el: YokusTut(a.s, true, e))).ToList();
             Satir(r.All(q => q.g <= 45 && q.el <= 45), $"%{e * 100:F0} yokuşta 10 sn tutma, açı en çok 45°", string.Join("  ", r.Select(q => $"{q.ad} {q.g:F0}/{q.el:F0}°")));
         }
 
-        var zg = Alti().Select(a => (a.ad, d: ZorGecis(a.s))).ToList();
-        Satir(zg.All(q => q.d.spin == 0 && q.d.tepe <= 60), "geçiş eğimde ve toprakta: spin yok, 60°", string.Join("  ", zg.Select(q => $"{q.ad} spin {q.d.spin}/{q.d.n} tepe {q.d.tepe:F0}°")));
+        foreach (int d in new[]{0, 1})
+        {
+            var zg = Alti().Select(a => (a.ad, d: ZorGecis(a.s, d))).ToList();
+            Satir(zg.All(q => q.d.spin == 0 && q.d.tepe <= 60), $"{Duzeyler[d]}: geçiş eğimde, toprakta: spin yok, 60°", string.Join("  ", zg.Select(q => $"{q.ad} spin {q.d.spin}/{q.d.n} tepe {q.d.tepe:F0}°")));
+        }
 
         var da = Alti().Select(a => (a.ad, d: Dalis(a.s))).ToList();
         Satir(da.All(q => q.d.spin == 0 && q.d.tepe <= 60), "yavaşken birden tam gaz tam yön: spin yok, 60°", string.Join("  ", da.Select(q => $"{q.ad} spin {q.d.spin}/{q.d.n} tepe {q.d.tepe:F0}°")));
 
         foreach (int d in new[]{0, 1})
         {
+            float enCok = d == 0 ? 2 : 1.6f;
             float[] bekle = {1.2f, 1.55f, 2, 2.6f, 3.5f};
             var r = Alti().Select(a => (a.ad, g: bekle.Select(b => Gecis(a.s, d, b)).ToArray())).ToList();
-            Satir(r.All(q => q.g.All(g => g.sure > 0 && (d == 0 || g.sure <= 1.6f) && g.tepe <= 52)), $"{Duzeyler[d]}: sağdan sola geçiş, en çok {(d == 0 ? "" : "1,6 sn ve ")}52°",
+            Satir(r.All(q => q.g.All(g => g.sure > 0 && g.sure <= enCok && g.tepe <= 52)), $"{Duzeyler[d]}: sağdan sola geçiş, en çok {enCok:0.#} sn ve 52°",
                 string.Join("  ", r.Select(q => q.g.Any(g => g.sure < 0) ? $"{q.ad} SPİN {q.g.Count(g => g.sure < 0)}/5" : $"{q.ad} {q.g.Max(g => g.sure):F1}sn {q.g.Max(g => g.tepe):F0}°")));
         }
 
@@ -434,7 +483,7 @@ static class Olc
             Satir(r.All(q => q.d.tam >= .945f * q.d.iyi), $"{kmh:F0} km/sa tam tuş, en iyi tutunmanın %95'i", string.Join("  ", r.Select(q => $"{q.ad} {q.d.tam:F2}/{q.d.iyi:F2}g")));
         }
 
-        foreach (int d in new[]{1, 2})
+        foreach (int d in new[]{0, 1, 2})
         {
             var r = Alti().Select(a => (a.ad, t: Toparlar(a.s, d))).ToList();
             Satir(r.All(q => q.t), $"{Duzeyler[d]}: yön bırakılınca toparlar", $"{r.Count(q => q.t)}/6 {string.Join(" ", r.Where(q => !q.t).Select(q => q.ad))}");

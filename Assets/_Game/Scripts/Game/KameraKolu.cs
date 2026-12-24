@@ -6,6 +6,8 @@ namespace Yanlama
     public class KameraKolu
     {
         const float Kure = .30f, Yandan = 14, EnDik = 42;
+        /// Kendiliğinden yükselince kolun ucundan en çok bu kadar yukarı çıkar (metre): birinci kat balkonlarının altında kalır.
+        const float Tavan = 1.1f;
         const int Duvar = 1;
         float boy, dik;
 
@@ -19,7 +21,10 @@ namespace Yanlama
 
             float dikHedef = EnDik * Mathf.InverseLerp(.85f, .30f, rahat / istenen);
             dik = hemen ? dikHedef : Mathf.Lerp(dik, dikHedef, 1 - Mathf.Exp(-dt * 5));
-            var yon = Quaternion.AngleAxis(bakis.eulerAngles.y, Vector3.up) * Quaternion.Euler(Egim(bakis) + dik, 0, 0) * Vector3.back;
+            float egim = Egim(bakis);
+            float tavanAci = Mathf.Asin(Mathf.Clamp01(Tavan / Mathf.Max(boy, Tavan))) * Mathf.Rad2Deg;
+            float aci = Mathf.Max(egim, Mathf.Min(egim + dik, tavanAci));
+            var yon = Quaternion.AngleAxis(bakis.eulerAngles.y, Vector3.up) * Quaternion.Euler(aci, 0, 0) * Vector3.back;
 
             // yükselince önü açıldıysa kol o kadar kısalmaz
             float sinir = Bos(kok, yon, istenen);
