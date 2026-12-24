@@ -65,10 +65,12 @@ namespace Yanlama
         float kesiciT, dusmeT, elT;
         float kayma, derin, kaymaHizi, tepeAci;
         Vector3 gidis;
-        /// Elin tekeri döndürme hızı, derece/sn (direksiyonda yaklaşık 1400: ustanın savurduğu hız).
-        const float ElHizi = 110;
+        /// Elin tekeri döndürme hızı, derece/sn (direksiyonda yaklaşık 1600: ustanın savurduğu hız).
+        const float ElHizi = 127;
         /// Yanlamada el: açı farkına, savrulma hızına ve savrulmayı önceden görmeye verdiği karşılık.
         const float ElFark = .5f, ElSonum = .115f, ElOngoru = .12f;
+        /// Araba bir yandan ötekine hızla savrulurken el bu kadar daha erken karşılar.
+        const float ElOngoruHizli = .12f;
         /// Tam tuşun istediği yanlama açısı. Araba bunun 5-10 derece altında oturur.
         const float YanAci = 43, YanAciKolay = 34;
         /// Hızlı giderken tam tuşun istediği lastik kayması, tutunma tepesine oranı.
@@ -258,7 +260,7 @@ namespace Yanlama
             {
                 float aci = -driftAngle;
                 float savrulma = KaymaHizi(dt, flat);
-                YanlamaDurumu(dt, aci);
+                YanlamaDurumu(dt, aci, flat.magnitude);
 
                 // normal dönüş: tam tuş lastiği tutunma tepesinde tutar, tuş bırakılınca direksiyon düzelir
                 float hizli = Mathf.InverseLerp(18, 28, speed);
@@ -276,12 +278,13 @@ namespace Yanlama
                 donus -= (fazla * 1.5f + savrulma * .1f) * hizli * (1 - inThr) * (1 - inHand);
 
                 // savrulurken direksiyon, araba oraya varmadan karşılamaya başlar
-                float onde = serbest - savrulma * ElOngoru;
+                float ongoru = ElOngoru + ElOngoruHizli * Mathf.InverseLerp(50, 110, Mathf.Abs(savrulma));
+                float onde = serbest - savrulma * ongoru;
 
                 // yanlama: tuş istenen açıdır; el freniyle kazanılan fazladan açı yavaşça geri alınır
                 float hedef = yon * Mathf.Min((real.level == 0 ? YanAciKolay : YanAci) + derin, max);
                 // el yavaş savrulmayı serbest bırakır, hızlısını tam keser
-                float sonum = ElSonum * Mathf.Lerp(.6f, 1, Mathf.Abs(savrulma) / 60);
+                float sonum = ElSonum * Mathf.Lerp(.4f, 1, Mathf.Abs(savrulma) / 60);
                 float fark = (hedef - aci) * ElFark - savrulma * sonum;
                 float yanlama = onde + Mathf.Clamp(fark, -tepeAci * 1.3f, tepeAci * 1.1f * Mathf.Abs(yon) + tepeAci * .3f);
                 if (yon < 0 || yon == 0 && aci < 0)
@@ -296,8 +299,9 @@ namespace Yanlama
                 target = el + serbest * (1 - Mathf.Abs(yon));
             }
 
-            // park hızında yön tuşu doğrudan teker açısıdır
-            target = Mathf.Lerp(yon * max, target, Mathf.InverseLerp(2, 6, speed));
+            // park hızında yön tuşu doğrudan teker açısıdır; yan dönen arabanın ileri hızı düşük görünür, o yüzden toplam hıza bakılır
+            float hizi = speed > 0 ? flat.magnitude : speed;
+            target = Mathf.Lerp(yon * max, target, Mathf.InverseLerp(1.5f, 4, hizi));
             target = Mathf.Clamp(target, -max, max);
 
             // el direksiyonu ElHizi ile çevirir; tekerin kendiliğinden döndüğü yönde eller yalnız bırakır, daha hızlıdır
@@ -347,9 +351,9 @@ namespace Yanlama
         }
 
         /// kayma: 0 normal sürüş, 1 yanlama. Çabuk girer, sağdan sola geçerken kopmasın diye yavaş çıkar.
-        void YanlamaDurumu(float dt, float aci)
+        void YanlamaDurumu(float dt, float aci, float hizi)
         {
-            float olmali = speed > 3 ? Mathf.InverseLerp(8, 14, Mathf.Abs(aci)) : 0;
+            float olmali = speed > 0 && hizi > 3 ? Mathf.InverseLerp(8, 14, Mathf.Abs(aci)) : 0;
             kayma = Mathf.MoveTowards(kayma, olmali, dt * (olmali > kayma ? 10 : 2));
             bool elFreni = inHand > .5f && kayma > .5f;
             derin = Mathf.MoveTowards(derin, elFreni ? 25 : 0, dt * (elFreni ? 50 : 12));

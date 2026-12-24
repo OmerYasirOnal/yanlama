@@ -38,12 +38,10 @@ tools/surus.sh              # kısa hâli: tools/surus.sh kisa
 
 ## Bilinen eksikler
 
-- Drift alanı boş ve kahverengi, gece karanlık.
 - Kaldırım kenarında park edecek 60 yer hazır, araba modeli yok. Sokakta hareketli araba ve insan da yok.
 - Lastik izi alçak açıdan mavi beyaz parlıyor, egzoz alevi çok silik.
 - 90 km/sa üstü çarpmada ön tekerler burundan taşıyor.
 - Dışarıdan bakınca sürücü koltuğu boş.
-- Takip kamerası binanın içine girebiliyor.
 - Dengeli kalitede, 2560x1440'ta ortalama 69 kare/sn, en kötü %1 34 ms (hedef 25). Şehirde 1841 MB bellek (hedef 1800). Makine yüklüyken ölçüldü, boşken yeniden ölçülecek.
 - Garaj oyun koluyla kullanılamıyor. Sürüş kolla yazıldı, gerçek kolla denenmedi.
 - Kazanç ve fiyatlar hesapla ayarlandı, baştan sona oynanarak denenmedi. Sayılar `Ekonomi.cs` içinde.

@@ -129,6 +129,16 @@ namespace Yanlama
                     foreach (var l in Env.I.lamps)
                         l.gameObject.SetActive(on);
                     break;
+                case "projektor": // yanlama alanının projektörleri: 0 kapalı, 1 gölgesiz, 2 gölgeli
+                    int sira = 0;
+                    foreach (var l in Env.I.lamps)
+                        if (l.name == "projektor")
+                        {
+                            l.gameObject.SetActive(on);
+                            l.shadows = d > 1 && sira++ % 2 == 0 ? LightShadows.Soft : LightShadows.None;
+                        }
+
+                    break;
                 case "araba": Goster(Game.I.vis.gameObject, on); break;
                 case "arabagolge": Golge(Game.I.vis.gameObject, on); break;
                 case "ince": InceUzak(Env.I, d); break;

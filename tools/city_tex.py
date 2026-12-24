@@ -151,7 +151,14 @@ def plates():
 def tentes():
     for i,(a,b) in enumerate((((178,28,30),(236,230,218)),((24,92,60),(236,230,218)),((28,58,120),(228,228,224)))):
         im=Image.new('RGB',(512,256),a); d=ImageDraw.Draw(im); d.rectangle((256,0,511,255),fill=b); save(im,f'tente{i+1}_d.jpg')
+def alan():
+    """Yanlama alanı: silik park çizgisi ve eski lastik izi (saydam)."""
+    def norm(a): return (a-a.min())/(a.max()-a.min())
+    q=np.random.default_rng(71); ince=norm(gaussian_filter(q.random((512,512)),1.1,mode='wrap')); kaba=norm(gaussian_filter(q.random((512,512)),18,mode='wrap'))
+    a=np.clip((ince*.7+kaba*1.1-.86)*3.2,0,1)*.80; im=np.dstack([np.full((512,512),k,np.float32) for k in(176,175,168)]+[a*255]); save(Image.fromarray(im.astype(np.uint8),'RGBA'),'cizgi_eski_d.png')
+    x=np.linspace(0,1,512)[None,:]; kenar=np.clip(np.minimum(x,1-x)*7,0,1); boyuna=norm(gaussian_filter(q.random((512,512)),(60,4),mode='wrap')); a=kenar*np.clip(boyuna*1.3-.25,0,1)*(.55+.45*ince)*.62
+    save(Image.fromarray(np.dstack([np.full((512,512),k,np.float32) for k in(16,16,17)]+[a*255]).astype(np.uint8),'RGBA'),'iz_eski_d.png')
 if __name__=='__main__':
     import multiprocessing as mp
-    with mp.get_context('fork').Pool(7) as p: [r.get() for r in [p.apply_async(f) for f in(signs,windows,shops,rails,lines,plates,tentes)]]
+    with mp.get_context('fork').Pool(7) as p: [r.get() for r in [p.apply_async(f) for f in(signs,windows,shops,rails,lines,plates,tentes,alan)]]
     print('sokak dokuları tamam')

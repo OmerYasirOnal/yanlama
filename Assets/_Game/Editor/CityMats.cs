@@ -59,6 +59,44 @@ namespace Yanlama.EditorTools
                     return L(n, "FFFFFF", .42f, "asphalt_02", 3.2f, 1.1f);
                 case "asfalt2":
                     return L(n, "D8D8DA", .40f, "asphalt_02", 4.6f, 1.1f);
+                // Yanlama alanının üç ayrı dökümü: ikindi güneşi sıcak olduğu için ton hafif soğuk ki asfalt gri kalsın
+                case "alan_a":
+                    return L(n, "9CA5B1", .36f, "asphalt_02", 4.6f, 1.2f);
+                case "alan_b":
+                    return L(n, "868F9C", .34f, "asphalt_02", 6.1f, 1.2f);
+                case "alan_c":
+                    return L(n, "77828F", .34f, "asphalt_06", 5.2f, 1.4f);
+                case "derz":
+                    return Mats.LitPub(n, "17181A", 0, .42f);
+                case "cizgi_eski":
+                    return Saydam(n, "cizgi_eski_d", .35f);
+                case "iz_eski":
+                    return Saydam(n, "iz_eski_d", .3f);
+                case "yama_eski":
+                {
+                    var m = Cut(L2(n, "yama_d", "asphalt_06", .40f), .4f);
+                    m.SetColor("_BaseColor", new Color(1.5f, 1.5f, 1.5f));
+                    return m;
+                }
+
+                case "lastikk":
+                    return Mats.LitPub(n, "161718", 0, .38f);
+                case "alan_beyaz":
+                    return Mats.LitPub(n, "C9C7BF", 0, .4f);
+                case "alan_kirmizi":
+                    return Mats.LitPub(n, "9A2420", 0, .4f);
+                case "duba":
+                    return Mats.LitPub(n, "D9491A", 0, .45f);
+                case "copyesil":
+                    return L(n, "3E5B45", .42f, "metal_plate", 1.4f, .5f, .2f);
+                case "konteyner_m":
+                    return L(n, "35597A", .42f, "painted_metal_shutter", 2.4f, .25f, .1f);
+                case "konteyner_mk":
+                    return Mats.LitPub(n, "263F57", .2f, .45f);
+                case "konteyner_k":
+                    return L(n, "8C4632", .38f, "painted_metal_shutter", 2.4f, .25f, .1f);
+                case "konteyner_kk":
+                    return Mats.LitPub(n, "5E3024", .2f, .4f);
                 case "parke":
                     return L(n, "FFFFFF", .42f, "interlocking_concrete_pavers", 2.2f, 1.1f);
                 case "parke2":
@@ -76,27 +114,9 @@ namespace Yanlama.EditorTools
                 case "yama":
                     return Cut(L2(n, "yama_d", "asphalt_06", .40f), .4f);
                 case "leke":
-                {
-                    var m = Raw(n, "leke_d", .62f);
-                    m.SetFloat("_SurfaceType", 1);
-                    m.SetFloat("_BlendMode", 0);
-                    m.SetFloat("_ZWrite", 0);
-                    HDMaterial.ValidateMaterial(m);
-                    return m;
-                }
-
+                    return Saydam(n, "leke_d", .5f);
                 case "g_leke":
-                {
-                    var m = Raw(n, "leke_d", .62f);
-                    m.SetFloat("_SurfaceType", 1);
-                    m.SetFloat("_BlendMode", 0);
-                    m.SetFloat("_ZWrite", 0);
-                    // saydam kenar ışığı yansıtmasın, yoksa lekenin karesi görünür
-                    m.SetFloat("_EnableBlendModePreserveSpecularLighting", 0);
-                    HDMaterial.ValidateMaterial(m);
-                    return m;
-                }
-
+                    return Saydam(n, "leke_d", .62f);
                 case "kasis":
                     return Raw(n, "kasis_d", .35f);
                 case "betondirek":
@@ -252,6 +272,19 @@ namespace Yanlama.EditorTools
             }
 
             return null;
+        }
+
+        /// Zemine yapışan saydam leke, silik boya ya da iz
+        static Material Saydam(string n, string tex, float sm)
+        {
+            var m = Raw(n, tex, sm);
+            m.SetFloat("_SurfaceType", 1);
+            m.SetFloat("_BlendMode", 0);
+            // Yoksa görünmesi gereken yer dışında da parlar, lekenin karesi belli olur
+            m.SetFloat("_EnableBlendModePreserveSpecularLighting", 0);
+            m.SetFloat("_ZWrite", 0);
+            HDMaterial.ValidateMaterial(m);
+            return m;
         }
 
         static Material L2(string n, string alb, string nt, float sm)
