@@ -99,7 +99,7 @@ namespace Yanlama
                 g.Spawn();
                 g.phys.engineOn = false;
                 g.cams.Focus(0);
-                g.ui.SendMessage("Tab", 0);
+                g.ui.SendMessage("Tab", (object)0);
                 yield return new WaitForSecondsRealtime(1.6f);
                 yield return Shot("03_garaj_poyraz");
                 g.cams.Focus(2);
