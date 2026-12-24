@@ -38,12 +38,20 @@ namespace Yanlama.EditorTools
         {
             public float x, y, z, ry, nx, ny, nz;
             public int i;
+            public string renk;
+        }
+
+        [Serializable]
+        public class H
+        {
+            public float x, y, z, hx, hy, hz;
         }
 
         [Serializable]
         public class J
         {
             public A[] parkli;
+            public H[] projeler;
             public P[] props;
             public C[] cols;
             public V[] lamps;
@@ -169,6 +177,56 @@ namespace Yanlama.EditorTools
             return pf;
         }
 
+        /// Çarpınca devrilen trafik dubası
+        static GameObject Duba()
+        {
+            var g = YMesh.Build("alan", Mats.Get, lods: false);
+            var root = new GameObject("duba") { layer = 8 };
+            var o = Object.Instantiate(g.transform.Find("duba").gameObject, root.transform, false);
+            Object.DestroyImmediate(g);
+            var bc = root.AddComponent<BoxCollider>();
+            bc.center = new Vector3(0, .32f, 0);
+            bc.size = new Vector3(.32f, .64f, .32f);
+            var rb = root.AddComponent<Rigidbody>();
+            rb.mass = 3;
+            rb.linearDamping = .2f;
+            rb.angularDamping = .3f;
+            root.AddComponent<Prop>();
+            var lg = root.AddComponent<LODGroup>();
+            lg.SetLODs(new[]{new LOD(.01f, o.GetComponentsInChildren<Renderer>())});
+            lg.RecalculateBounds();
+            var pf = PrefabUtility.SaveAsPrefabAsset(root, Pre + "duba.prefab");
+            Object.DestroyImmediate(root);
+            return pf;
+        }
+
+        /// Yanlama alanının köşe direğindeki projektör: beyaz, geniş, ortaya bakar.
+        static Light Projektor(H p, Transform ust, bool golge)
+        {
+            var g = new GameObject("projektor");
+            g.transform.SetParent(ust);
+            var yer = new Vector3(p.x, p.y, p.z);
+            g.transform.SetPositionAndRotation(yer, Quaternion.LookRotation(new Vector3(p.hx, p.hy, p.hz) - yer));
+            var li = g.AddComponent<Light>();
+            li.type = LightType.Spot;
+            var h = g.AddHDLight(LightType.Spot);
+            li.spotAngle = 105;
+            h.innerSpotPercent = 35;
+            li.lightUnit = LightUnit.Candela;
+            li.intensity = 60000;
+            li.range = 85;
+            li.color = new Color(1, .97f, .90f);
+            li.shadows = golge ? LightShadows.Soft : LightShadows.None;
+            h.SetShadowResolutionOverride(false);
+            h.SetShadowResolutionLevel(1);
+            h.fadeDistance = 220;
+            h.shadowFadeDistance = 90;
+            h.volumetricDimmer = .35f;
+            h.shapeRadius = .25f;
+            li.enabled = false;
+            return li;
+        }
+
         static GameObject[] Trees()
         {
             var g = YMesh.Build("trees", Mats.Get, lods: false);
@@ -267,21 +325,30 @@ namespace Yanlama.EditorTools
             return n;
         }
 
-        /// Kaldırım kenarına duran arabalar: Art/Prefabs/park_*.prefab (tekerleği yere değen, önü +z'ye bakan sade model).
-        /// Model yoksa hiçbir şey konmaz.
+        /// Kaldırım kenarına duran arabalar: Resources/Cars/park_*.prefab (tekerleği yere değen, önü +z'ye bakan, LOD'lu sade model).
+        /// Hepsi yerinde sabittir, çarpan araba duvara çarpmış gibi hasar alır. Boya "paint" adlı malzemeye renk başına bir kopya olarak verilir.
         static void ParkEt(A[] yerler, Transform city)
         {
-            var modeller = Directory.GetFiles(Pre, "park_*.prefab").OrderBy(f => f, StringComparer.Ordinal)
-                .Select(AssetDatabase.LoadAssetAtPath<GameObject>).Where(m => m).ToArray();
-            if (modeller.Length == 0 || yerler == null)
+            if (yerler == null)
                 return;
+            var modeller = Directory.GetFiles("Assets/_Game/Resources/Cars", "park_*.prefab").OrderBy(f => f, StringComparer.Ordinal)
+                .Select(AssetDatabase.LoadAssetAtPath<GameObject>).Where(m => m).ToArray();
+            if (modeller.Length == 0)
+            {
+                Debug.LogWarning("park_*.prefab yok, sokakta park etmiş araba olmayacak");
+                return;
+            }
+
             var kok = new GameObject("ParkEtmis");
             kok.transform.SetParent(city);
+            var boyalar = new Dictionary<(Material, string), Material>();
             foreach (var y in yerler)
             {
                 var g = (GameObject)PrefabUtility.InstantiatePrefab(modeller[y.i % modeller.Length], kok.transform);
                 var egim = Quaternion.FromToRotation(Vector3.up, new Vector3(y.nx, y.ny, y.nz));
                 g.transform.SetPositionAndRotation(new Vector3(y.x, y.y, y.z), egim * Quaternion.Euler(0, y.ry, 0));
+                foreach (var r in g.GetComponentsInChildren<MeshRenderer>(true))
+                    r.sharedMaterials = r.sharedMaterials.Select(m => Boya(m, y.renk, boyalar)).ToArray();
                 if (!g.GetComponentInChildren<Collider>())
                 {
                     var bc = g.AddComponent<BoxCollider>();
@@ -289,9 +356,20 @@ namespace Yanlama.EditorTools
                     bc.size = new Vector3(1.65f, 1.2f, 4.2f);
                 }
 
-                foreach (var t in g.GetComponentsInChildren<Transform>())
+                foreach (var t in g.GetComponentsInChildren<Transform>(true))
                     GameObjectUtility.SetStaticEditorFlags(t.gameObject, StaticEditorFlags.OccludeeStatic);
             }
+        }
+
+        static Material Boya(Material m, string renk, Dictionary<(Material, string), Material> kopya)
+        {
+            if (!m || !m.name.Contains("paint") || string.IsNullOrEmpty(renk))
+                return m;
+            if (kopya.TryGetValue((m, renk), out var k))
+                return k;
+            k = new Material(m) { name = m.name + "_" + renk };
+            k.SetColor("_BaseColor", Hx(renk));
+            return kopya[(m, renk)] = k;
         }
 
         /// Sahne kaydında hiçbir gökyüzü durmasın, yoksa oyun onu hep bellekte tutar
@@ -364,7 +442,9 @@ namespace Yanlama.EditorTools
 
             var pf = new Dictionary<string, GameObject>();
             foreach (var k in j.props.Select(p => p.p).Distinct())
-                if (!k.StartsWith("agac"))
+                if (k == "duba")
+                    pf[k] = Duba();
+                else if (!k.StartsWith("agac"))
                     pf[k] = Model(k);
             var tr = Trees();
             for (int i = 0; i < 3; i++)
@@ -428,6 +508,9 @@ namespace Yanlama.EditorTools
                 ls.Add(li);
             }
 
+            if (j.projeler != null)
+                for (int i = 0; i < j.projeler.Length; i++)
+                    ls.Add(Projektor(j.projeler[i], lr.transform, i % 2 == 0));
             env.lamps = ls.ToArray();
             Isik(env);
             Vector3 V3(V v) => new(v.x, v.y, v.z);
