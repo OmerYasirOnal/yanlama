@@ -101,7 +101,7 @@ GameObject:
   - component: {fileID: 7766617159867952470}
   - component: {fileID: 6345786213866951348}
   - component: {fileID: 428641371070300603}
-  - component: {fileID: 4508612045737965158}
+  - component: {fileID: 315761221881098879}
   - component: {fileID: 6300344200507072932}
   m_Layer: 8
   m_Name: plastic_monobloc_chair_01
@@ -174,7 +174,7 @@ Rigidbody:
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
---- !u!114 &4508612045737965158
+--- !u!114 &315761221881098879
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -183,7 +183,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 8439374063693430051}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
+  m_Script: {fileID: 11500000, guid: e4666e70cadb9468baa18946c19ea63e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Yanlama.Prop
 --- !u!205 &6300344200507072932
