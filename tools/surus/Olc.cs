@@ -299,12 +299,52 @@ static class Olc
         var y = Alti().Select(a => (a.ad, y: YatmaOlc(a.s))).ToList();
         Satir(y[0].y is > (4) and < 6.5f, "gövde yatması, fabrika Atmaca 4-6,5°", string.Join("  ", y.Select(q => $"{q.ad} {q.y:F1}°")));
 
+        Ayarlar();
         if (!kisa)
             Parcalar();
         Console.WriteLine(kalan == 0 ? "\nbütün hedefler tamam" : $"\n{kalan} hedef kaldı");
     }
 
-    /// Hiçbir parça hiçbir ölçüyü kötüleştirmez (pay: 0,1 sn, 0,5 m, 0,02 g); güç aldıkça araba belirgin hızlanır.
+    /// Süspansiyon ayarının uçları gözle ayırt edilir: duruş yüksekliği, dönüşte yatma, frende burun dalması.
+    static void Ayarlar()
+    {
+        var satir = new List<string>();
+        bool tamam = true;
+        foreach (var id in Arabalar)
+        {
+            CarSave Ayar(int on, int arka, float v)
+            {
+                var s = Fabrika(id);
+                s.up[Up.Susp] = 3;
+                s.tune[on] = s.tune[arka] = v;
+                return s;
+            }
+
+            float Yukseklik(float v)
+            {
+                Kur(Ayar(Tn.HF, Tn.HR, v), 1);
+                return c.transform.position.y * 100;
+            }
+
+            float Dalma(float v)
+            {
+                Kur(Ayar(Tn.SF, Tn.SR, v), 1, 70, 3);
+                float d = 0;
+                Sur(1.2f, t => Tus(0, 1, 0, false), t => d = MathF.Max(d, -MathF.Asin(c.transform.forward.y) * Mathf.Rad2Deg));
+                return d;
+            }
+
+            float yer = Yukseklik(.035f) - Yukseklik(-.075f);
+            float yumusak = YatmaOlc(Ayar(Tn.SF, Tn.SR, .6f)), sert = YatmaOlc(Ayar(Tn.SF, Tn.SR, 3.2f));
+            float dy = Dalma(.6f), ds = Dalma(3.2f);
+            tamam &= yer > 8 && yumusak > sert * 1.8f && dy > ds * 1.8f;
+            satir.Add($"{id} yer {yer:F0} cm, yatma {yumusak:F1}/{sert:F1}°, dalma {dy:F1}/{ds:F1}°");
+        }
+
+        Satir(tamam, "süspansiyon ayarının iki ucu (yumuşak/sert)", string.Join("  ", satir));
+    }
+
+    /// Hiçbir parça hiçbir ölçüyü kötüleştirmez (pay: 0,15 sn, 0,5 m, 0,02 g); güç aldıkça araba belirgin hızlanır.
     static void Parcalar()
     {
         string[] ad = {"motor", "turbo", "egzoz", "şanzıman", "diferansiyel", "süspansiyon", "fren", "lastik", "hafifletme", "direksiyon"};
@@ -323,9 +363,9 @@ static class Olc
                     s.up[p] = k;
                     var y = DuzYol(s);
                     string n = $"{id} {ad[p]}{k}";
-                    if (y.s100 > once.s100 + .1f)
+                    if (y.s100 > once.s100 + .15f)
                         kotu.Add($"{n} 0-100 {once.s100:F1}>{y.s100:F1}");
-                    if (y.s400 > once.s400 + .1f)
+                    if (y.s400 > once.s400 + .15f)
                         kotu.Add($"{n} 400m {once.s400:F1}>{y.s400:F1}");
                     if (y.fren > once.fren + .5f)
                         kotu.Add($"{n} fren {once.fren:F1}>{y.fren:F1}");

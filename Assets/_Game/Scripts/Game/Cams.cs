@@ -15,7 +15,7 @@ namespace Yanlama
         float yaw, pitch;
         float shake;
         Vector3 vel;
-        float fov = 60, lat, lon, lookYaw;
+        float fov = 60, lat, lon, lookYaw, bakisHizi;
         readonly GarajKamera garaj = new();
         readonly Yansima yansima = new();
         float dYaw;
@@ -53,6 +53,17 @@ namespace Yanlama
         public void Shake(float a) => shake = Mathf.Min(.5f, Mathf.Max(shake, a));
         /// garajda bakılacak yer: 0 genel 1 ön 2 arka 3 teker 4 motor 5 iç
         public void Focus(int f) => garaj.Focus(f, vis);
+
+        /// Sürücü başını dönüşe, yanlamada arabanın gerçekten gittiği yöne çevirir. Birkaç derecelik oynama
+        /// ve düşük hız sayılmaz, çevirme de yumuşaktır: baş dönmesi yapmaz.
+        float BakisYonu()
+        {
+            float kayma = Mathf.Abs(phys.driftAngle) < 90 ? phys.driftAngle : 0;
+            kayma = Mathf.Sign(kayma) * Mathf.Max(0, Mathf.Abs(kayma) - 4);
+            float direksiyon = Mathf.Abs(kayma) > 6 ? 0 : phys.steerDeg * .25f;
+            float hizli = Mathf.InverseLerp(2, 6, phys.speed);
+            return Mathf.Clamp(kayma * .75f * hizli + direksiyon, -36, 36);
+        }
 
         void LateUpdate()
         {
@@ -112,14 +123,14 @@ namespace Yanlama
                     float dd = Physics.SphereCast(piv, .22f, dir, out var hit, d, 1) ? Mathf.Max(1.4f, hit.distance) : d;
                     var pos = piv + dir * dd + Vector3.up * .35f;
                     cam.transform.SetPositionAndRotation(pos + sh, Quaternion.LookRotation(piv + q * Vector3.forward * 3 - pos) * Quaternion.Euler(0, 0, -lat * 1.2f));
-                    fov = Mathf.Lerp(fov, 52 + Mathf.Min(18, sp * .32f), 1 - Mathf.Exp(-dt * 4));
+                    fov = Mathf.Lerp(fov, 54 + Mathf.Min(22, sp * .55f), 1 - Mathf.Exp(-dt * 4));
                     snap = false;
                 }
                 else if (mode == 3)
                 {
                     interior = true;
-                    float la = Mathf.Clamp(phys.steerDeg * .30f + phys.driftAngle * .30f, -34, 34);
-                    lookYaw = Mathf.Lerp(lookYaw, la, 1 - Mathf.Exp(-dt * 5));
+                    lookYaw = snap ? 0 : Mathf.SmoothDampAngle(lookYaw, BakisYonu(), ref bakisHizi, .28f, 110, Mathf.Max(dt, .0001f));
+                    snap = false;
                     var off = new Vector3(-lat * .022f, -Mathf.Abs(lon) * .004f + (Mathf.PerlinNoise(Time.time * 19, 3) - .5f) * rumble, -lon * .028f);
                     cam.transform.SetPositionAndRotation(t.TransformPoint(vis.Eye + off) + sh * .4f, t.rotation * Quaternion.Euler(5.5f + pitch, lookYaw + yaw * 1.4f + back * .92f, -lat * .9f));
                     fov = Mathf.Lerp(fov, 70 + Mathf.Min(6, sp * .1f), 1 - Mathf.Exp(-dt * 5));
