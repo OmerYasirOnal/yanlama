@@ -47,7 +47,7 @@ def textures():
     S=1024; L24,L23,L19,L2=load('24'),load('23'),load('19'),load('2'); print([tuple(l[2].shape) for l in L2]); L2=[l for l in L2 if l[2].shape[0]/l[2].shape[1]>1.45 and l[2].shape[0]>200]; print('yaprak',len(L24),len(L23),len(L19),len(L2))
     A=[spray(S,L24,'b',11,S*.155,3),spray(S,L23,'l',10,S*.165,4),spray(S,L19,'r',9,S*.30,5,.05),spray(S,L2,'b',11,S*.19,6)]
     # koni dalları: sap sağdaysa ters çevrilmiş olur; renk düzeltme (limon yeşilini kır)
-    G=[(.80,.86,.80),(.74,.72,.92),(1.05,1.02,1.0),(.78,.82,.9)]; W=2*S; c=np.zeros((W,W,3),np.float32);n=np.zeros((W,W,3),np.float32);a=np.zeros((W,W),np.float32)
+    G=[(.80,.78,.78),(.76,.68,.86),(.98,.90,.95),(.80,.76,.84)]; W=2*S; c=np.zeros((W,W,3),np.float32);n=np.zeros((W,W,3),np.float32);a=np.zeros((W,W),np.float32)
     for i,(v,g) in enumerate(zip(A,G)):
         cc=v.c*np.array(g,np.float32); m=v.a>.5; mean=cc[m].mean(0); idx=nd.distance_transform_edt(~m,return_distances=False,return_indices=True); cc=cc[idx[0],idx[1]]; nn=v.n[idx[0],idx[1]]; s=(slice((i//2)*S,(i//2+1)*S),slice((i%2)*S,(i%2+1)*S)); c[s]=cc;n[s]=nn;a[s]=v.a
     n/=np.linalg.norm(n,axis=-1,keepdims=True); D='../Assets/_Game/Art/Textures/'; Image.fromarray((np.dstack([c,a]).clip(0,1)*255).astype(np.uint8),'RGBA').save(D+'yaprak_d.png'); Image.fromarray(((n*.5+.5)*255).clip(0,255).astype(np.uint8)).save(D+'yaprak_n.png'); bg=np.array([.5,.6,.75]); pv=c*a[...,None]+bg*(1-a[...,None]); Image.fromarray((pv.clip(0,1)*255).astype(np.uint8)).resize((1200,1200)).save('out/shots/yaprak.jpg')
@@ -116,12 +116,12 @@ def models():
     nodes=[]
     def add(nm,sk,tip,cells,sz,cnt,cen,rad,droop,flare=.55,seg=12,tr=.17):
         N,Pa,ch=sk; r=radii(N,Pa,ch,tip,tr); print(nm,'düğüm',len(N),'gövde r',round(r[0],3),'tepe',round(N[:,1].max(),2)); a=[]
-        for l,(rm,sg,cs,cn,bd) in enumerate(((tip*1.7,seg,1.,1.,True),(tip*4,7,1.5,.42,False),(r[0]*.42,5,2.5,.14,False))):
+        for l,(rm,sg,cs,cn,bd) in enumerate(((tip*1.7,seg,1.,1.,True),(tip*4,7,1.9,.27,False),(r[0]*.42,5,3.4,.075,False))):
             m=[limbs(N,Pa,ch,r,rm,sg,flare),cards(N,Pa,ch,r,cells,sz*cs,int(cnt*cn),7,np.array(cen),np.array(rad),droop,bd,tip*2.4)]; m=[q for q in m if q is not None]; nodes.append((f'{nm}_{l}',(0,0,0),m)); a.append(sum(len(q.f) for q in m))
         print('  üçgen',a)
-    add('agac0',skeleton(2.3,ell(0,5.6,0,2.9,2.9,2.8),520,.30,2.2,.55,3),.012,[0,0,3],1.0,760,(0,5.0,0),(2.9,2.9,2.8),.10)
-    add('agac1',skeleton(2.0,ell(0,4.7,0,2.2,2.5,2.3),420,.28,2.0,.50,8),.012,[1,1,0],.92,620,(0,4.2,0),(2.2,2.6,2.3),.22,.5,12,.14)
-    add('agac2',skeleton(.6,cone(.5,8.2,.95),420,.26,1.4,.42,5,up=1.2),.011,[2],.80,620,(0,3.2,0),(.95,5,.95),-.95,.3,9,.085)
+    add('agac0',skeleton(2.3,ell(0,5.6,0,2.9,2.9,2.8),520,.30,2.2,.55,3),.012,[0,0,3],.70,1500,(0,5.0,0),(2.9,2.9,2.8),.10)
+    add('agac1',skeleton(2.0,ell(0,4.7,0,2.2,2.5,2.3),420,.28,2.0,.50,8),.012,[1,1,0],.66,1250,(0,4.2,0),(2.2,2.6,2.3),.22,.5,12,.14)
+    add('agac2',skeleton(.6,cone(.5,8.2,.95),420,.26,1.4,.42,5,up=1.2),.011,[2],.62,1050,(0,3.2,0),(.95,5,.95),-.95,.3,9,.085)
     print('ağaç',save('out/trees.ymesh',nodes,{}))
 if __name__=='__main__':
     if 'doku' in sys.argv or len(sys.argv)<2: textures()

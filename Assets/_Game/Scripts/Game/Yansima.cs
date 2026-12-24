@@ -8,8 +8,8 @@ namespace Yanlama
     public class Yansima
     {
         /// Kürenin çizim sıklığı (kare) ve gördüğü uzaklık (metre); 0 sıklık küreyi durdurur
-        public static int sik = 8;
-        public static float uzak = 260;
+        public static int sik = 16;
+        public static float uzak = 110;
 
         Camera mirror;
         RenderTexture mrt;
