@@ -55,3 +55,8 @@ ScrollView { flex-grow: 1; flex-shrink: 1; }
 .kart-secili { background-color: rgb(50,53,58); border-left-width: 4px; border-left-color: rgb(255,106,43); }
 .kademe { width: 24px; height: 7px; margin-left: 4px; border-radius: 3px; background-color: rgba(255,255,255,0.18); }
 .kademe-dolu { background-color: rgb(238,238,234); }
+.puan { font-size: 104px; text-shadow: 0 3px 12px rgba(0,0,0,0.7); -unity-text-outline-width: 1px; -unity-text-outline-color: rgba(0,0,0,0.5); }
+.koltuk { background-color: rgba(13,14,16,0.88); border-radius: 6px; padding: 4px 16px; }
+.harita { width: 210px; height: 210px; border-radius: 105px; overflow: hidden; background-color: rgba(15,17,19,0.82); }
+.lastik { width: 26px; height: 50px; border-radius: 6px; }
+.ozet { position: absolute; bottom: 24px; left: 500px; right: 390px; max-width: 760px; align-self: center; }
