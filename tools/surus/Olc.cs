@@ -101,7 +101,7 @@ static class Olc
     struct Tutma
     {
         public bool spin;
-        public float ort, tepe, hiz, kesici;
+        public float ort, tepe, hiz, kesici, dalga;
         public int vites;
     }
 
@@ -111,10 +111,19 @@ static class Olc
         Kur(s, duzey, elle ? 50 : 30, duzey == 2 && !elle ? 1 : 2);
         var r = new Tutma();
         int n = 0, k = 0;
+        float a = 0, a2 = 0;
+        int m = 0;
         Sur(6, t => Tus(elle && t < .45f ? 0 : 1, 0, 1, elle && t < .45f), t =>
         {
             r.spin |= Spin;
             r.tepe = MathF.Max(r.tepe, Aci());
+            if (t > 1.5f)
+            {
+                a += Aci();
+                a2 += Aci() * Aci();
+                m++;
+            }
+
             if (t < 4)
                 return;
             n++;
@@ -123,6 +132,7 @@ static class Olc
             if (c.limiterCut)
                 k++;
         });
+        r.dalga = MathF.Sqrt(MathF.Max(0, a2 / m - a / m * (a / m)));
         r.ort /= n;
         r.hiz /= n;
         r.kesici = 100f * k / n;
@@ -267,6 +277,8 @@ static class Olc
                 var r = Alti().Select(a => (a.ad, t: Tut(a.s, d, elle))).ToList();
                 Satir(r.All(x => !x.t.spin && (d == 0 || x.t.ort >= (x.ad == "atmaca" ? 24 : 28) && x.t.ort < 42)), $"{Duzeyler[d]}: yön+gaz basılı, {(elle ? "el freniyle" : "gazla")} giriş",
                     string.Join("  ", r.Select(x => x.t.spin ? $"{x.ad} SPİN" : $"{x.ad} {x.t.ort:F0}°(tepe {x.t.tepe:F0}) {x.t.hiz:F0}km/sa v{x.t.vites}")));
+                if (d == 1)
+                    Satir(r.All(x => x.t.dalga <= 3.5f), "   açının dalgalanması, en çok 3,5°", string.Join("  ", r.Select(x => $"{x.ad} {x.t.dalga:F1}")));
                 if (d == 1)
                     Satir(r.All(x => x.t.kesici <= 15), "   kesicide geçen süre, en çok %15", string.Join("  ", r.Select(x => $"{x.ad} %{x.t.kesici:F0}")));
             }

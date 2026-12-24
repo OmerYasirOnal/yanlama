@@ -13,7 +13,7 @@ namespace Yanlama
         public List<CarSave> cars = new();
         public List<string> own = new();
         public Realism real = Realism.Preset(1);
-        public int tod, quality = 1;
+        public int tod = 1, quality = 1;
         public float volume = .8f;
         public int cam;
         public bool mirror = true, kmh = true;

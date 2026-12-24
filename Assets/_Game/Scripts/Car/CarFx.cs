@@ -27,6 +27,8 @@ namespace Yanlama
         bool dirty;
         GameObject skidGo;
         public float smokeScale = 1;
+        readonly ParticleSystem.Particle[] near = new ParticleSystem.Particle[700];
+        Transform cam;
         ParticleSystem PS(string n, string mat, int max, bool stretch = false)
         {
             var g = new GameObject(n);
@@ -77,8 +79,9 @@ namespace Yanlama
         {
             phys = p;
             vis = v;
-            smoke = PS("duman", "duman", 900);
-            Fade(smoke, new AnimationCurve(new Keyframe(0, .16f, 0, 2.4f), new Keyframe(.3f, .62f), new Keyframe(1, 1)), .50f);
+            smoke = PS("duman", "duman", near.Length);
+            smoke.GetComponent<ParticleSystemRenderer>().maxParticleSize = 1.1f;
+            Fade(smoke, new AnimationCurve(new Keyframe(0, .16f, 0, 2.4f), new Keyframe(.3f, .62f), new Keyframe(1, 1)), .56f);
             var li = smoke.limitVelocityOverLifetime;
             li.enabled = true;
             li.limit = 1.2f;
@@ -169,11 +172,42 @@ namespace Yanlama
                 dust.Emit(new ParticleSystem.EmitParams{position = p + Random.insideUnitSphere * .4f, velocity = phys.rb.linearVelocity * .8f + Random.insideUnitSphere * 2.4f, startSize = Random.Range(.012f, .03f), startLifetime = Random.Range(.4f, 1), startColor = new Color(.85f, .95f, 1, 1)}, 1);
         }
 
+        /// Kameraya 3 metreden yakın dumanın ömrü hızla biter, yani solar; ekranı kapatmaz.
+        void FadeNear(float dt)
+        {
+            if (smoke.particleCount == 0)
+                return;
+            if (!cam)
+            {
+                if (!Camera.main)
+                    return;
+                cam = Camera.main.transform;
+            }
+
+            var c = cam.position;
+            int n = smoke.GetParticles(near);
+            bool any = false;
+            for (int i = 0; i < n; i++)
+            {
+                float d = (near[i].position - c).sqrMagnitude;
+                if (d > 9)
+                    continue;
+                near[i].remainingLifetime -= dt * Mathf.Lerp(9, 1, d / 9);
+                any = true;
+            }
+
+            if (any)
+                smoke.SetParticles(near, n);
+        }
+
         void LateUpdate()
         {
             if (phys == null || phys.live == null)
                 return;
             float dt = Time.deltaTime;
+            // Dururken patinajda duman arabanın üstüne yığılır: hız düştükçe daha seyrek, küçük ve saydam çıkar.
+            float flow = Mathf.Lerp(.32f, 1, Mathf.InverseLerp(1.5f, 9, phys.rb.linearVelocity.magnitude));
+            FadeNear(dt);
             if (flashT > 0 && (flashT -= dt) <= 0)
                 flash.enabled = false;
             for (int i = 0; i < 4; i++)
@@ -185,13 +219,13 @@ namespace Yanlama
                 float sp = Mathf.Sqrt(w.spin * w.spin + w.vy * w.vy), f = w.ground ? Mathf.Clamp01((w.slipPower - 5500) / 42000) * Mathf.Clamp01(sp / 3) : 0;
                 if (f > .02f)
                 {
-                    acc[i] += dt * Mathf.Lerp(18, 64, f) * smokeScale;
+                    acc[i] += dt * Mathf.Lerp(18, 76, f) * smokeScale * (soft ? 1 : flow);
                     while (acc[i] > 1)
                     {
                         acc[i]--;
                         var ps = soft ? dust : smoke;
                         float g = soft ? .5f : Mathf.Lerp(.78f, .95f, Random.value);
-                        ps.Emit(new ParticleSystem.EmitParams{position = w.cp + Random.insideUnitSphere * .10f + Vector3.up * .08f, velocity = phys.rb.linearVelocity * .22f - w.fwd * Mathf.Clamp(w.spin * .10f, -3, 3) + Random.insideUnitSphere * .7f + Vector3.up * Random.Range(.25f, .9f), startSize = Mathf.Lerp(1.3f, 3.4f, f) * Random.Range(.8f, 1.2f), startLifetime = Mathf.Lerp(1.0f, 3.1f, f) * Random.Range(.8f, 1.2f), rotation = Random.Range(0, 360f), startColor = soft ? new Color(.55f, .46f, .34f, .7f) : new Color(g, g, g * 1.01f, Mathf.Lerp(.35f, .95f, f))}, 1);
+                        ps.Emit(new ParticleSystem.EmitParams{position = w.cp + Random.insideUnitSphere * .10f + Vector3.up * .08f, velocity = phys.rb.linearVelocity * .22f - w.fwd * Mathf.Clamp(w.spin * .10f, -3, 3) + Random.insideUnitSphere * .7f + Vector3.up * Random.Range(.25f, .9f), startSize = Mathf.Lerp(1.3f, 3.4f, f * flow) * Random.Range(.8f, 1.2f), startLifetime = Mathf.Lerp(1.0f, 3.1f, f * flow) * Random.Range(.8f, 1.2f), rotation = Random.Range(0, 360f), startColor = soft ? new Color(.55f, .46f, .34f, .7f) : new Color(g, g, g * 1.01f, Mathf.Lerp(.35f, .95f, f) * Mathf.Lerp(.6f, 1, flow))}, 1);
                     }
                 }
 
