@@ -121,6 +121,7 @@ namespace Yanlama.EditorTools
                 B("dynamicResolutionSettings.maxPercentage", 100f);
                 B("dynamicResolutionSettings.dynResType", 1);
                 B("dynamicResolutionSettings.upsampleFilter", 5);
+                B("dynamicResolutionSettings.useMipBias", true);
                 B("hdShadowInitParams.maxDirectionalShadowMapResolution", hi ? 4096 : 2048);
                 B("lightLoopSettings.maxPunctualLightsOnScreen", 256);
                 s.ApplyModifiedPropertiesWithoutUndo();

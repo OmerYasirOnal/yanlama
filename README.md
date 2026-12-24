@@ -57,7 +57,7 @@ python3 tools/kur.py
 - **Unity 6.3 ve HDRP 17.3**, Input System, UI Toolkit
 - **Kendi araba fiziği** (`Assets/_Game/Scripts/Car/CarPhysics.cs`), saniyede 200 adım. Unity'nin hazır tekerlek bileşeni kullanılmıyor
 - **Python ile üretilen modeller** (`tools/`): araba gövdeleri, binalar, jantlar ve ağaçlar koddan çıkıyor
-- **Kodla üretilen ses** (`Assets/_Game/Scripts/Audio/EngineSynth.cs`), ses kaydı yok
+- **Ses:** [OpenGameArt](https://opengameart.org) kayıtları (CC0), devire ve gaza göre karışımı `Assets/_Game/Scripts/Audio/` içinde
 - **[Poly Haven](https://polyhaven.com)** dokuları, sokak eşyaları ve gökyüzü (CC0)
 
 Kod Claude Code ile birlikte yazıldı.

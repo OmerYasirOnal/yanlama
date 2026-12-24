@@ -82,31 +82,47 @@ namespace Yanlama
         }
     }
 
-    /// Güç ve tork eğrisi.
+    /// Güç ve tork eğrisi. Karşılaştırma verilirse eski hâl ince ve soluk çizilir.
     public class PowerGraph : VisualElement
     {
-        Live l;
+        const float Alt = 28;
+        static readonly Color Guc = new(1, .42f, .17f), Tork = new(.62f, .66f, .72f);
+        Live simdi, once;
+
         public PowerGraph()
         {
             generateVisualContent += Draw;
-            style.height = 150;
-            style.marginTop = 6;
+            style.height = 170;
+            style.marginTop = 10;
         }
 
-        public void Set(Live v)
+        public void Set(Live v, Live eski = null)
         {
-            l = v;
+            simdi = v;
+            once = eski;
             MarkDirtyRepaint();
+        }
+
+        static float Tepe(Live l)
+        {
+            var pk = l.Peak();
+            return Mathf.Max(pk.hp, pk.nm);
         }
 
         void Draw(MeshGenerationContext g)
         {
-            if (l == null)
+            if (simdi == null)
                 return;
             var p = g.painter2D;
-            float w = contentRect.width, h = contentRect.height - 20;
-            var pk = l.Peak();
-            float top = Mathf.Max(pk.hp, pk.nm) * 1.08f;
+            float w = contentRect.width, h = contentRect.height - Alt;
+            float tepe = Tepe(simdi), son = simdi.redline;
+            if (once != null)
+            {
+                tepe = Mathf.Max(tepe, Tepe(once));
+                son = Mathf.Max(son, once.redline);
+            }
+
+            tepe *= 1.08f;
             p.lineWidth = 1;
             p.strokeColor = new Color(1, 1, 1, .10f);
             for (int i = 0; i <= 4; i++)
@@ -118,25 +134,39 @@ namespace Yanlama
                 p.Stroke();
             }
 
-            for (int k = 1000; k <= l.redline; k += 1000)
-                g.DrawText((k / 1000).ToString(), new Vector2((k - 800f) / (l.redline - 800f) * w - 4, h + 2), 15, new Color(1, 1, 1, .5f));
-            for (int s = 0; s < 2; s++)
-            {
-                p.strokeColor = s == 0 ? new Color(.62f, .66f, .72f) : new Color(1, .42f, .17f);
-                p.lineWidth = 3;
-                p.BeginPath();
-                for (int i = 0; i <= 60; i++)
-                {
-                    float r = Mathf.Lerp(800, l.redline, i / 60f), t = l.Torque(r) * (1 + l.BoostAt(r) * .8f), v = s == 0 ? t : t * r / 7022f;
-                    var q = new Vector2(i / 60f * w, h - v / top * h);
-                    if (i == 0)
-                        p.MoveTo(q);
-                    else
-                        p.LineTo(q);
-                }
+            for (int k = 1000; k <= son; k += 1000)
+                g.DrawText((k / 1000).ToString(), new Vector2((k - 800f) / (son - 800f) * w - 4, h + 2), 16, new Color(1, 1, 1, .55f));
 
-                p.Stroke();
+            if (once != null)
+            {
+                Egri(p, once, false, w, h, tepe, son, 2, .35f);
+                Egri(p, once, true, w, h, tepe, son, 2, .35f);
             }
+
+            Egri(p, simdi, false, w, h, tepe, son, 3, 1);
+            Egri(p, simdi, true, w, h, tepe, son, 3, 1);
+        }
+
+        static void Egri(Painter2D p, Live l, bool guc, float w, float h, float tepe, float son, float kalin, float opak)
+        {
+            var renk = guc ? Guc : Tork;
+            renk.a = opak;
+            p.strokeColor = renk;
+            p.lineWidth = kalin;
+            p.BeginPath();
+            for (int i = 0; i <= 60; i++)
+            {
+                float r = Mathf.Lerp(800, l.redline, i / 60f);
+                float t = l.Torque(r) * (1 + l.BoostAt(r) * .8f);
+                float v = guc ? t * r / 7022f : t;
+                var q = new Vector2((r - 800) / (son - 800) * w, h - v / tepe * h);
+                if (i == 0)
+                    p.MoveTo(q);
+                else
+                    p.LineTo(q);
+            }
+
+            p.Stroke();
         }
     }
 }

@@ -366,8 +366,12 @@ def main():
     sp=np.array([-60.,-8.]); ln=LineString(ST['cadde'][0]); s=ln.project(Point(*sp)); a_=np.array(ln.interpolate(s).coords[0]);b_=np.array(ln.interpolate(s+1).coords[0]); t=nrm(b_-a_); n=np.array([t[1],-t[0]]); sp=a_+n*4.6
     meta=dict(props=props,cols=cols,lamps=lj,spawn=dict(x=float(sp[0]),y=float(H(*sp))+.1,z=float(sp[1]),ry=float(math.degrees(math.atan2(t[0],t[1])))),lot=dict(x=float(lc[0]),y=float(H(*lc)),z=float(lc[1])),park=dict(x=float(pc[0]),y=float(H(*pc)),z=float(pc[1])),ring=[[float(q[0]),float(H(*q)),float(q[1])] for q in RING[::4]])
     n1=save('out/city_ground.ymesh',G,{}); cell={}
-    for nm,pv,ms in nodes: cell.setdefault((int(pv[0]//55),int(pv[2]//55)),[]).extend(ms)
-    n2=save('out/city_bld.ymesh',[(f'binalar_{a}_{b}',(a*55.+27,0,b*55.+27),ms) for (a,b),ms in cell.items()],{}); json.dump(meta,open('out/city.json','w'),default=float); print('zemin üçgen',n1,'bina üçgen',n2,'eşya',len(props),'çarpışma',len(cols),'lamba',len(lj))
+    # İnce parçalar (doğrama, çanak, saksı, demir) üçgenlerin üçte ikisi ama uzaktan görünmez: ayrı ve küçük bölmelere konur,
+    # oyun bunları uzaklığa göre çizmez (Goruntu.cs, ince parça uzaklığı).
+    ince={'pvc','pvcb','canak','saksi','demir','alu2','boru','gunes','bez1','bez2','bez3','bez4'}
+    for nm,pv,ms in nodes:
+        for m in ms: d=m.mat in ince; k=28. if d else 55.; cell.setdefault(('ince' if d else 'binalar',k,int(pv[0]//k),int(pv[2]//k)),[]).append(m)
+    n2=save('out/city_bld.ymesh',[(f'{ad}_{a}_{b}',(a*k+k/2,0,b*k+k/2),ms) for (ad,k,a,b),ms in cell.items()],{}); json.dump(meta,open('out/city.json','w'),default=float); print('zemin üçgen',n1,'bina üçgen',n2,'eşya',len(props),'çarpışma',len(cols),'lamba',len(lj))
 def patch_v(w,h,k):
     u=(k%4)/4;v=1-(k//4+1)/2; return orient(Mesh([[-w/2,-h/2,0],[w/2,-h/2,0],[w/2,h/2,0],[-w/2,h/2,0]],np.tile([0,0,1.],(4,1)),[[0,1,2],[0,2,3]],[[u+.25,v],[u,v],[u,v+.5],[u+.25,v+.5]],'levha'))
 G_w=[]

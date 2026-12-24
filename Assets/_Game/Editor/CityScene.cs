@@ -210,6 +210,20 @@ namespace Yanlama.EditorTools
             return c;
         }
 
+        /// Ağın işlemcideki kopyasını bıraktırır; yalnız çizilen, çarpışması ve ezilmesi olmayan ağlar için.
+        static void YalnizCiz(GameObject g)
+        {
+            foreach (var f in g.GetComponentsInChildren<MeshFilter>(true))
+            {
+                var o = new SerializedObject(f.sharedMesh);
+                var q = o.FindProperty("m_IsReadable");
+                if (!q.boolValue)
+                    continue;
+                q.boolValue = false;
+                o.ApplyModifiedPropertiesWithoutUndo();
+            }
+        }
+
         static VolumeProfile Prof(string n)
         {
             var pth = $"Assets/_Game/Settings/{n}.asset";
@@ -272,8 +286,15 @@ namespace Yanlama.EditorTools
             Tick("zemin");
             var bl = YMesh.Build("city_bld", Mats.Get);
             bl.transform.SetParent(city.transform);
+            // Birleştirme (BatchingStatic) yok: birleşen ağ uzaktaki sade düzeyleri (Mesh LOD) kaybeder, bellekte bir kopya daha tutar.
             foreach (Transform t in bl.transform)
-                t.gameObject.isStatic = true;
+            {
+                GameObjectUtility.SetStaticEditorFlags(t.gameObject, ~StaticEditorFlags.BatchingStatic);
+                if (t.name.StartsWith("ince_"))
+                    t.gameObject.layer = Render.Ince;
+            }
+
+            YalnizCiz(bl);
             Tick("bina");
             var cr = new GameObject("Carpisma");
             cr.transform.SetParent(city.transform);
@@ -340,7 +361,7 @@ namespace Yanlama.EditorTools
                 li.spotAngle = 142;
                 h.innerSpotPercent = 30;
                 li.lightUnit = LightUnit.Candela;
-                li.intensity = 2100;
+                li.intensity = 3000;
                 li.range = 26;
                 li.color = new Color(1, .77f, .50f);
                 li.shadows = LightShadows.None;
@@ -352,11 +373,45 @@ namespace Yanlama.EditorTools
             }
 
             env.lamps = ls.ToArray();
-            // hacim
+            Isik(env);
+            Vector3 V3(V v) => new(v.x, v.y, v.z);
+            foreach (var(n, v)in new[]{("Baslangic", j.spawn), ("Pist", j.lot), ("Park", j.park)})
+            {
+                var g = new GameObject(n);
+                g.transform.SetParent(env.transform);
+                g.transform.SetPositionAndRotation(V3(v), Quaternion.Euler(0, v.ry, 0));
+            }
+
+            env.Set(0);
+            EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene(), Path_);
+            AssetDatabase.SaveAssets();
+            Tick("ışık+kayıt");
+            return $"{log} eşya {cnt}, lamba {ls.Count}";
+        }
+
+        /// Işık, gökyüzü, pozlama ve dört saat. Açık sahnede tek başına da çalışır: yapıları yeniden kurmadan ışık denemek için.
+        [MenuItem("Yanlama/Işığı yenile")]
+        public static string Isik()
+        {
+            var env = Object.FindFirstObjectByType<Env>();
+            Isik(env);
+            env.Set(0);
+            EditorUtility.SetDirty(env);
+            EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene());
+            return "ışık yenilendi";
+        }
+
+        static void Isik(Env env)
+        {
             var prof = Prof("Mahalle");
-            var vg = new GameObject("Hacim");
-            vg.transform.SetParent(env.transform);
-            var vol = vg.AddComponent<Volume>();
+            var vol = env.volume;
+            if (!vol)
+            {
+                var vg = new GameObject("Hacim");
+                vg.transform.SetParent(env.transform);
+                vol = vg.AddComponent<Volume>();
+            }
+
             vol.isGlobal = true;
             vol.sharedProfile = prof;
             env.volume = vol;
@@ -390,7 +445,7 @@ namespace Yanlama.EditorTools
                 f.depthExtent.Override(70);
                 f.meanFreePath.Override(900);
             });
-            Set<Tonemapping>(prof, t => t.mode.Override(TonemappingMode.Neutral));
+            Set<Tonemapping>(prof, t => t.mode.Override(TonemappingMode.ACES));
             Set<Bloom>(prof, b =>
             {
                 b.intensity.Override(.16f);
@@ -434,9 +489,10 @@ namespace Yanlama.EditorTools
             });
             Set<ColorAdjustments>(prof, c =>
             {
-                c.contrast.Override(14);
-                c.saturation.Override(6);
+                c.contrast.Override(0);
+                c.saturation.Override(2);
             });
+            Set<WhiteBalance>(prof, w => w.temperature.Override(0));
             Set<FilmGrain>(prof, g =>
             {
                 g.type.Override(FilmGrainLookup.Thin1);
@@ -448,20 +504,35 @@ namespace Yanlama.EditorTools
             env.windows = Mats.Get("wglass");
             env.shops = Mats.Get("vitrin");
             env.signs = Mats.Get("tabela");
-            env.presets = new[]{new Env.Preset{title = "Gündüz", sky = Sky("kloofendal_48d_partly_cloudy_puresky"), skyLux = 21000, sunLux = 88000, sunEl = 47.9f, sunAz = 124.2f, skyAz = 0, evMin = 11.6f, evMax = 14.8f, evComp = .25f, fogDist = 1400, night = 0, sun = Hx("FFF4E4"), fog = Color.white}, new Env.Preset{title = "İkindi", sky = Sky("qwantani_late_afternoon_puresky"), skyLux = 13000, sunLux = 42000, sunEl = 19.1f, sunAz = 126.2f, skyAz = 0, evMin = 10.4f, evMax = 13.6f, evComp = .2f, fogDist = 900, night = 0, sun = Hx("FFD9A6"), fog = Hx("FFF1DC")}, new Env.Preset{title = "Gün batımı", sky = Sky("belfast_sunset_puresky"), skyLux = 900, sunLux = 700, sunEl = 5f, sunAz = 126.2f, skyAz = 0, evMin = 8.2f, evMax = 10.6f, evComp = -.45f, fogDist = 600, night = .35f, sun = Hx("FF9A4A"), fog = Hx("FFDCC0")}, new Env.Preset{title = "Gece", sky = Sky("qwantani_night_puresky"), skyLux = .8f, sunLux = .5f, sunEl = 38, sunAz = 200, skyAz = 0, evMin = 1.8f, evMax = 5.5f, evComp = -.5f, fogDist = 500, night = 1, sun = Hx("9DB6FF"), fog = Hx("B8C4E0")}};
-            Vector3 V3(V v) => new(v.x, v.y, v.z);
-            foreach (var(n, v)in new[]{("Baslangic", j.spawn), ("Pist", j.lot), ("Park", j.park)})
+            // Caddenin yönü 84 derece: ikindi ve gün batımında güneş caddeye boylu boyunca vurur, yoksa yol bütünüyle gölgede kalır.
+            // skyAz = (gök resmindeki güneşin yönü, tools/out/sky.json) - sunAz. Böylece gökteki güneş ile gölgeler aynı yerden gelir.
+            env.presets = new[]
             {
-                var g = new GameObject(n);
-                g.transform.SetParent(env.transform);
-                g.transform.SetPositionAndRotation(V3(v), Quaternion.Euler(0, v.ry, 0));
-            }
-
-            env.Set(0);
-            EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene(), Path_);
-            AssetDatabase.SaveAssets();
-            Tick("ışık+kayıt");
-            return $"{log} eşya {cnt}, lamba {ls.Count}";
+                new Env.Preset
+                {
+                    title = "Gündüz", sky = Sky("kloofendal_48d_partly_cloudy_puresky"),
+                    skyLux = 18000, sunLux = 105000, sunEl = 47.9f, sunAz = 124.2f, skyAz = 90, sun = Hx("FFF4E4"),
+                    evMin = 11.5f, evMax = 15f, evComp = 1.5f, evStart = 14.2f, fogDist = 2200, fog = Color.white, night = 0
+                },
+                new Env.Preset
+                {
+                    title = "İkindi", sky = Sky("qwantani_late_afternoon_puresky"),
+                    skyLux = 8500, sunLux = 72000, sunEl = 21, sunAz = 100, skyAz = 116.2f, sun = Hx("FFD2A0"), warm = 14, tint = 10,
+                    evMin = 10.5f, evMax = 14.5f, evComp = 1.5f, evStart = 13.2f, fogDist = 2400, fog = Hx("FFF1DC"), night = 0
+                },
+                new Env.Preset
+                {
+                    title = "Gün batımı", sky = Sky("belfast_sunset_puresky"),
+                    skyLux = 1500, sunLux = 22000, sunEl = 9, sunAz = 91, skyAz = 125.2f, sun = Hx("FFA262"), warm = 26, tint = 2,
+                    evMin = 8, evMax = 12.5f, evComp = 1.15f, evStart = 10.8f, fogDist = 1500, fog = Hx("FFDCC0"), night = .35f
+                },
+                new Env.Preset
+                {
+                    title = "Gece", sky = Sky("qwantani_night_puresky"),
+                    skyLux = .6f, sunLux = .5f, sunEl = 38, sunAz = 200, skyAz = 0, sun = Hx("9DB6FF"), warm = -7, tint = 4,
+                    evMin = 1.8f, evMax = 5.5f, evComp = .95f, evStart = 4f, fogDist = 500, fog = Hx("B8C4E0"), night = 1
+                }
+            };
         }
 
         static Camera cam;
