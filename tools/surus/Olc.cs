@@ -1,0 +1,376 @@
+// Sürüş ölçümü: CarPhysics.cs değişmeden, Unity açmadan, taklit zeminde sürülür ve hedef tablosu basılır.
+// surus.sh            hedef tablosu
+// surus.sh iz [...]   tek sürüşün zaman izi (bkz. Iz)
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using Yanlama;
+
+static class Olc
+{
+    const float DT = .005f;
+    static readonly string[] Arabalar = {"atmaca", "poyraz", "lodos"};
+    static readonly string[] Duzeyler = {"Kolay", "Dengeli", "Simülasyon"};
+    static CarPhysics c;
+    static TusEgrisi tus;
+    static int kalan;
+
+    // ---- araba ve sürüş ----
+
+    /// Ön ve arka dingil, teker yarıçapı, yarım iz: tools/car_body.py ile aynı.
+    static (float on, float arka, float r, float iz) Olcu(string id) => id switch
+    {
+        "atmaca" => (1.245f, -1.245f, .290f, .690f),
+        "poyraz" => (1.240f, -1.240f, .312f, .735f),
+        _ => (1.385f, -1.375f, .322f, .745f)};
+
+    static CarSave Fabrika(string id) => CarSave.New(CarSpec.Get(id));
+
+    /// Deneme betiğindeki "mod" ile aynı parça ve ayarlar (AutoTest.Mod).
+    static CarSave Mod(string id)
+    {
+        var s = Fabrika(id);
+        s.up = new[]{2, 2, 2, 2, 2, 2, 2, 1, 1, 2};
+        s.cage = s.lip = s.diffuser = s.flares = true;
+        s.rear = 2;
+        foreach (var (k, v) in new[]{(Tn.HF, -.045f), (Tn.HR, -.035f), (Tn.SF, 1.7f), (Tn.SR, 1.25f), (Tn.CF, -4.5f), (Tn.CR, -1f), (Tn.PR, 2.6f), (Tn.LockA, .92f), (Tn.LockD, .75f), (Tn.Boost, .8f)})
+            s.tune[k] = v;
+        return s;
+    }
+
+    static IEnumerable<(string ad, CarSave s)> Alti()
+    {
+        foreach (var id in Arabalar)
+        {
+            yield return (id, Fabrika(id));
+            yield return (id + "+", Mod(id));
+        }
+    }
+
+    static void Kur(CarSave s, int duzey, float kmh = 0, int vites = 1)
+    {
+        var o = Olcu(s.id);
+        c = new CarPhysics();
+        tus = new TusEgrisi();
+        c.Setup(CarSpec.Get(s.id), s, Realism.Preset(duzey), o.on, o.arka, o.r, o.iz);
+        c.Teleport(Vector3.zero, Quaternion.identity);
+        Sur(1, null);
+        c.rb.linearVelocity = c.transform.forward * (kmh / 3.6f);
+        foreach (var w in c.W)
+            w.omega = kmh / 3.6f / c.tyreRadius;
+        c.gear = vites;
+    }
+
+    /// Süre boyunca sürer; once kumandayı verir, sonra her adımdan sonra çağrılır.
+    static void Sur(float sure, Action<float> once, Action<float> sonra = null)
+    {
+        int n = (int)MathF.Round(sure / DT);
+        for (int i = 0; i < n; i++)
+        {
+            once?.Invoke(i * DT);
+            c.Step();
+            c.rb.Ilerlet(DT);
+            sonra?.Invoke((i + 1) * DT);
+        }
+    }
+
+    static void Tus(float gaz, float fren, float yon, bool el)
+    {
+        tus.Adim(gaz, fren, yon, DT);
+        c.inThr = tus.gaz;
+        c.inBrk = tus.fren;
+        c.inSteer = tus.yon;
+        c.inHand = el ? 1 : 0;
+    }
+
+    /// Kayma açısı, artı: burun sağda. 90 dereceyi geçse de okunur.
+    static float Aci()
+    {
+        var v = Vector3.ProjectOnPlane(c.rb.linearVelocity, Vector3.up);
+        return v.magnitude < 1 ? 0 : -Vector3.SignedAngle(c.transform.forward, v, Vector3.up);
+    }
+
+    static float Hiz => c.rb.linearVelocity.magnitude * 3.6f;
+    static float Yatma => MathF.Asin(Math.Clamp(c.transform.right.y, -1, 1)) * Mathf.Rad2Deg;
+    static bool Spin => MathF.Abs(Aci()) > 75 || Hiz < 6;
+
+    // ---- tek tek denemeler ----
+
+    struct Tutma
+    {
+        public bool spin;
+        public float ort, tepe, hiz, kesici;
+        public int vites;
+    }
+
+    /// Yön ve gaz basılı. elle: 50 km/sa'ten el freniyle, yoksa 30 km/sa'ten yalnız gazla giriş.
+    static Tutma Tut(CarSave s, int duzey, bool elle)
+    {
+        Kur(s, duzey, elle ? 50 : 30, duzey == 2 && !elle ? 1 : 2);
+        var r = new Tutma();
+        int n = 0, k = 0;
+        Sur(6, t => Tus(elle && t < .45f ? 0 : 1, 0, 1, elle && t < .45f), t =>
+        {
+            r.spin |= Spin;
+            r.tepe = MathF.Max(r.tepe, Aci());
+            if (t < 4)
+                return;
+            n++;
+            r.ort += Aci();
+            r.hiz += Hiz;
+            if (c.limiterCut)
+                k++;
+        });
+        r.ort /= n;
+        r.hiz /= n;
+        r.kesici = 100f * k / n;
+        r.vites = c.gear;
+        return r;
+    }
+
+    /// Sağa yanlarken yön tuşu ters çevrilir: karşı yanda -25 dereceye oturma süresi. Spin olursa -1.
+    static float Gecis(CarSave s, int duzey, float bekle)
+    {
+        Kur(s, duzey, 55, 2);
+        bool spin = false;
+        float sure = 0;
+        Sur(bekle + 3.5f, t => Tus(t < .45f ? 0 : 1, 0, t < bekle ? 1 : -1, t < .45f), t =>
+        {
+            spin |= Spin;
+            if (sure == 0 && t > bekle && Aci() < -25)
+                sure = t - bekle;
+        });
+        return spin || sure == 0 ? -1 : sure;
+    }
+
+    /// Verilen yön girdisiyle 1-2,2 saniye arasında ortalama yanal ivme (g).
+    static float Yanal(CarSave s, int duzey, float kmh, float yon)
+    {
+        Kur(s, duzey, kmh, 3);
+        float g = 0;
+        int n = 0;
+        Sur(2.2f, t => { Tus(0, 0, yon, false); c.inThr = .25f; c.inSteer = MathF.Min(MathF.Abs(yon), tus.yon); }, t =>
+        {
+            if (t < 1)
+                return;
+            g += MathF.Abs(c.latG);
+            n++;
+        });
+        return g / n;
+    }
+
+    static (float tam, float iyi) Donus(CarSave s, int duzey, float kmh)
+    {
+        float tam = Yanal(s, duzey, kmh, 1), iyi = tam;
+        for (float y = .1f; y < 1; y += .1f)
+            iyi = MathF.Max(iyi, Yanal(s, duzey, kmh, y));
+        return (tam, iyi);
+    }
+
+    struct Duz
+    {
+        public float s100, s400, fren, viraj;
+    }
+
+    static Duz DuzYol(CarSave s, int duzey = 1)
+    {
+        var r = new Duz{s100 = 99, s400 = 99, fren = 99};
+        Kur(s, duzey);
+        Sur(22, t => Tus(1, 0, 0, false), t =>
+        {
+            if (r.s100 > 98 && c.speed > 27.78f)
+                r.s100 = t;
+            if (r.s400 > 98 && c.transform.position.z > 402)
+                r.s400 = t;
+        });
+        Kur(s, duzey, 100, 4);
+        Sur(7, t => Tus(0, 1, 0, false), t =>
+        {
+            if (r.fren > 98 && c.speed < .3f)
+                r.fren = c.transform.position.z;
+        });
+        r.viraj = Yanal(s, duzey, 60, 1);
+        return r;
+    }
+
+    /// El freniyle kaydırıp yönü bırakır, gaz basılı: araba toparlıyor mu?
+    static bool Toparlar(CarSave s, int duzey)
+    {
+        Kur(s, duzey, 50, 2);
+        bool spin = false;
+        Sur(4, t => Tus(t < .45f ? 0 : 1, 0, t < .45f ? 1 : 0, t < .45f), t => spin |= Spin);
+        return !spin && MathF.Abs(Aci()) < 15;
+    }
+
+    /// Yanlarken 14 cm bordüre ya da kasise çıkar. En büyük yatma (derece) ve fazladan yükselme (m).
+    static (float yatma, float ziplama, bool spin) Engel(CarSave s, bool bordur)
+    {
+        Physics.Yukseklik = null;
+        Kur(s, 1, 55, 2);
+        float x0 = 0, yatma = 0, zip = 0, y0 = c.transform.position.y;
+        bool spin = false;
+        Sur(1.2f, t => Tus(t < .45f ? 0 : 1, 0, 1, t < .45f));
+        x0 = c.transform.position.x + 4;
+        if (bordur)
+            Physics.Yukseklik = (x, z) => .14f * Math.Clamp((x - x0) / .06f, 0, 1);
+        else
+            Physics.Yukseklik = (x, z) => x < x0 || x > x0 + 1.6f ? 0 : .08f * MathF.Sin((x - x0) / 1.6f * MathF.PI);
+        Sur(2.5f, t => Tus(1, 0, 1, false), t =>
+        {
+            yatma = MathF.Max(yatma, MathF.Abs(Yatma));
+            float zemin = Physics.Yukseklik(c.transform.position.x, c.transform.position.z);
+            zip = MathF.Max(zip, c.transform.position.y - y0 - zemin);
+            spin |= Spin;
+        });
+        Physics.Yukseklik = null;
+        return (yatma, zip, spin);
+    }
+
+    /// 60 km/sa'te en iyi tutunduğu dönüşte gövde yatması.
+    static float YatmaOlc(CarSave s)
+    {
+        Kur(s, 1, 60, 3);
+        float y = 0;
+        Sur(2, t => { Tus(0, 0, 1, false); c.inThr = .25f; }, t =>
+        {
+            if (t > 1)
+                y = MathF.Max(y, MathF.Abs(Yatma));
+        });
+        return y;
+    }
+
+    // ---- tablo ----
+
+    static void Satir(bool tamam, string ad, string deger)
+    {
+        if (!tamam)
+            kalan++;
+        Console.WriteLine($"{(tamam ? "TAMAM" : "KALDI")}  {ad,-44} {deger}");
+    }
+
+    static void Tablo()
+    {
+        foreach (int d in new[]{0, 1})
+            foreach (bool elle in new[]{false, true})
+            {
+                var r = Alti().Select(a => (a.ad, t: Tut(a.s, d, elle))).ToList();
+                Satir(r.All(x => !x.t.spin && x.t.ort is > (28) and < 42), $"{Duzeyler[d]}: yön+gaz basılı, {(elle ? "el freniyle" : "gazla")} giriş",
+                    string.Join("  ", r.Select(x => x.t.spin ? $"{x.ad} SPİN" : $"{x.ad} {x.t.ort:F0}°(tepe {x.t.tepe:F0}) {x.t.hiz:F0}km/sa v{x.t.vites}")));
+                if (d == 1)
+                    Satir(r.All(x => x.t.kesici <= 15), "   kesicide geçen süre, en çok %15", string.Join("  ", r.Select(x => $"{x.ad} %{x.t.kesici:F0}")));
+            }
+
+        foreach (int d in new[]{0, 1})
+        {
+            var r = Alti().Select(a => (a.ad, x: Gecis(a.s, d, 2), y: Gecis(a.s, d, 3.5f))).ToList();
+            Satir(r.All(q => q.x is > 0 and <= 1.6f && q.y is > 0 and <= 1.6f), $"{Duzeyler[d]}: sağdan sola geçiş, en çok 1,6 sn",
+                string.Join("  ", r.Select(q => $"{q.ad} {(q.x < 0 ? "SPİN" : $"{q.x:F1}")}/{(q.y < 0 ? "SPİN" : $"{q.y:F1}")}")));
+        }
+
+        foreach (float kmh in new[]{40f, 60f, 90f})
+        {
+            var r = Alti().Select(a => (a.ad, d: Donus(a.s, 1, kmh))).ToList();
+            Satir(r.All(q => q.d.tam >= .945f * q.d.iyi), $"{kmh:F0} km/sa tam tuş, en iyi tutunmanın %95'i", string.Join("  ", r.Select(q => $"{q.ad} {q.d.tam:F2}/{q.d.iyi:F2}g")));
+        }
+
+        foreach (int d in new[]{1, 2})
+        {
+            var r = Alti().Select(a => (a.ad, t: Toparlar(a.s, d))).ToList();
+            Satir(r.All(q => q.t), $"{Duzeyler[d]}: yön bırakılınca toparlar", $"{r.Count(q => q.t)}/6 {string.Join(" ", r.Where(q => !q.t).Select(q => q.ad))}");
+        }
+
+        foreach (bool b in new[]{true, false})
+        {
+            var r = Alti().Select(a => (a.ad, e: Engel(a.s, b))).ToList();
+            Satir(r.All(q => q.e.yatma < 20 && q.e.ziplama < .25f && !q.e.spin), $"yanlarken {(b ? "14 cm bordür" : "8 cm kasis")}", string.Join("  ", r.Select(q => $"{q.ad} yatma {q.e.yatma:F0}° zıplama {q.e.ziplama * 100:F0}cm{(q.e.spin ? " SPİN" : "")}")));
+        }
+
+        var y = Alti().Select(a => (a.ad, y: YatmaOlc(a.s))).ToList();
+        Satir(y[0].y is > (4) and < 6.5f, "gövde yatması, fabrika Atmaca 4-6,5°", string.Join("  ", y.Select(q => $"{q.ad} {q.y:F1}°")));
+
+        Parcalar();
+        Console.WriteLine(kalan == 0 ? "\nbütün hedefler tamam" : $"\n{kalan} hedef kaldı");
+    }
+
+    /// Hiçbir parça hiçbir ölçüyü kötüleştirmez; güç aldıkça araba belirgin hızlanır.
+    static void Parcalar()
+    {
+        string[] ad = {"motor", "turbo", "egzoz", "şanzıman", "diferansiyel", "süspansiyon", "fren", "lastik", "hafifletme", "direksiyon"};
+        var kotu = new List<string>();
+        Console.WriteLine();
+        foreach (var id in Arabalar)
+        {
+            var f = DuzYol(Fabrika(id));
+            Yaz(id + " fabrika", f);
+            for (int p = 0; p < Up.N; p++)
+            {
+                var once = f;
+                for (int k = 1; k <= 3; k++)
+                {
+                    var s = Fabrika(id);
+                    s.up[p] = k;
+                    var y = DuzYol(s);
+                    string n = $"{id} {ad[p]}{k}";
+                    if (y.s100 > once.s100 + .1f)
+                        kotu.Add($"{n} 0-100 {once.s100:F1}>{y.s100:F1}");
+                    if (y.s400 > once.s400 + .1f)
+                        kotu.Add($"{n} 400m {once.s400:F1}>{y.s400:F1}");
+                    if (y.fren > once.fren + .5f)
+                        kotu.Add($"{n} fren {once.fren:F1}>{y.fren:F1}");
+                    if (y.viraj < once.viraj - .01f)
+                        kotu.Add($"{n} viraj {once.viraj:F2}>{y.viraj:F2}");
+                    once = y;
+                }
+            }
+
+            var h = Fabrika(id);
+            for (int i = 0; i < Up.N; i++)
+                h.up[i] = 3;
+            var son = DuzYol(h);
+            Yaz(id + " bütün parçalar", son);
+            Satir(son.s400 < f.s400 - 1.5f && son.s100 < f.s100 && son.fren < f.fren && son.viraj > f.viraj, $"{id}: bütün parçalar belirgin fark", $"400 m {f.s400:F1} > {son.s400:F1}");
+        }
+
+        Satir(kotu.Count == 0, "hiçbir parça hiçbir ölçüyü kötüleştirmez", kotu.Count == 0 ? "90 kademe" : $"{kotu.Count} kötüleşme: {string.Join(", ", kotu)}");
+    }
+
+    static void Yaz(string ad, Duz d)
+    {
+        var p = c.live.Peak();
+        Console.WriteLine($"       {ad,-24} {p.hp:F0} bg  0-100 {d.s100:F1}  400 m {d.s400:F1}  100-0 {d.fren:F1} m  viraj {d.viraj:F2} g");
+    }
+
+    // ---- iz ----
+
+    /// surus.sh iz poyraz+ 1 tut|gaz|gecis|birak|duz [bordur]
+    static void Iz(string[] a)
+    {
+        var s = Alti().First(x => x.ad == a[1]).s;
+        int d = int.Parse(a[2]);
+        float son = 0;
+        string ne = a[3];
+        Kur(s, d, ne == "duz" ? 0 : ne == "gaz" ? 30 : 52, ne == "duz" ? 1 : 2);
+        Sur(ne == "duz" ? 12 : 6, t =>
+        {
+            bool el = ne is not ("gaz" or "duz") && t < .45f;
+            float yon = ne == "duz" || ne == "birak" && t > .45f ? 0 : ne == "gecis" && t > 2.5f ? -1 : 1;
+            Tus(el ? 0 : 1, 0, yon, el);
+        }, t =>
+        {
+            if (t < son + .249f)
+                return;
+            son = t;
+            Console.WriteLine($"{t,5:F2} sn  {Hiz,4:F0} km/sa  açı {Aci(),4:F0}°  teker {c.steerDeg,4:F0}°  vites {c.gear}  {c.rpm,5:F0} d/dk  turbo {c.boost:F2}  patinaj {c.W[3].slip:F1}  yanal {c.latG:F2}  yatma {Yatma:F1}°{(c.limiterCut ? " kesici" : "")}");
+        });
+    }
+
+    static void Main(string[] a)
+    {
+        System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.GetCultureInfo("tr-TR");
+        if (a.Length > 3 && a[0] == "iz")
+            Iz(a);
+        else
+            Tablo();
+    }
+}
