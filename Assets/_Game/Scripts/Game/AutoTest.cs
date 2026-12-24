@@ -14,8 +14,13 @@ namespace Yanlama
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Pre()
         {
-            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-otodeneme") >= 0)
-                Game.Test = true;
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-otodeneme") < 0)
+                return;
+
+            // Denemede bilgisayardan hiç ses çıkmaz: ses, sahne yüklenmeden kesilir ve bir daha açılmaz.
+            Game.Test = true;
+            AudioListener.volume = 0;
+            AudioListener.pause = true;
         }
 
         void Start()

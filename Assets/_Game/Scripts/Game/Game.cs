@@ -253,7 +253,7 @@ namespace Yanlama
         {
             paused = p;
             Time.timeScale = p ? 0 : 1;
-            AudioListener.pause = p;
+            AudioListener.pause = p || Test;
             ui.Mode();
         }
 

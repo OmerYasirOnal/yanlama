@@ -777,7 +777,7 @@ namespace Yanlama
             B("Devam", () => G.Pause(false), r, "secili");
             B("Garaja dön", () =>
             {
-                AudioListener.pause = false;
+                AudioListener.pause = Game.Test;
                 G.ToGarage();
             }, r);
             B("Arabayı düzelt", () =>
