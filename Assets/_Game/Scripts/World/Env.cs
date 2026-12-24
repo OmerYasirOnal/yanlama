@@ -13,7 +13,9 @@ namespace Yanlama
         {
             public string title;
             public Cubemap sky;
-            public float skyLux, sunLux, sunEl, sunAz, skyAz, evMin, evMax, evComp, fogDist, night;
+            public float skyLux, sunLux, sunEl, sunAz, skyAz, evMin, evMax, evComp, evStart, fogDist, night;
+            /// Renk sıcaklığı ve yeşil/mor dengesi (beyaz dengesi, -100..100)
+            public float warm, tint;
             public Color sun, fog;
         }
 
@@ -53,6 +55,21 @@ namespace Yanlama
                 e.limitMin.Override(p.evMin);
                 e.limitMax.Override(p.evMax);
                 e.compensation.Override(p.evComp);
+                if (Application.isPlaying)
+                { // göz yeni ışığa yavaşça alışmasın: ilk kareler sabit pozlama, sonra ölçülen değere anında geçiş
+                    // gökyüzünün ortam ışığı birkaç kare geriden gelir: o sürede eski ile yeninin koyu olanı kullanılır
+                    e.fixedExposure.Override(Mathf.Max(p.evStart, evOld));
+                    evOld = p.evStart;
+                    e.mode.Override(ExposureMode.Fixed);
+                    e.adaptationMode.Override(AdaptationMode.Fixed);
+                    settle = 16;
+                }
+            }
+
+            if (v.TryGet(out WhiteBalance w))
+            {
+                w.temperature.Override(p.warm);
+                w.tint.Override(p.tint);
             }
 
             if (v.TryGet(out Fog f))
@@ -66,13 +83,16 @@ namespace Yanlama
             sun.useColorTemperature = false;
             sun.intensity = p.sunLux;
             sun.enabled = p.sunLux > 0;
+            // Ay ışığının gölgesi seçilmiyor ama gece 2 ms'den fazla tutuyordu
+            sun.shadows = p.night > .5f ? LightShadows.None : LightShadows.Soft;
             foreach (var l in lamps)
                 if (l)
                     l.enabled = p.night > 0;
             Glow(lampGlass, new Color(1, .80f, .55f), p.night * 9000);
             Glow(windows, Color.white, p.night * 130);
-            Glow(shops, Color.white, p.night * 420);
-            Glow(signs, Color.white, p.night * 170);
+            Glow(shops, Color.white, p.night * 130);
+            Render.Sis(this);
+            Glow(signs, Color.white, p.night * 75);
         }
 
         public void Garage(bool on)
@@ -97,8 +117,25 @@ namespace Yanlama
                 m.SetColor("_EmissiveColor", c.linear * nits);
         }
 
+        int settle;
+        float evOld;
+        void Settle()
+        {
+            if (settle <= 0 || !volume.profile.TryGet(out Exposure e))
+                return;
+            settle--;
+            if (settle == 11)
+                e.fixedExposure.Override(evOld);
+            if (settle == 9)
+                e.mode.Override(ExposureMode.AutomaticHistogram);
+            if (settle == 0)
+                e.adaptationMode.Override(AdaptationMode.Progressive);
+        }
+
         void Update()
-        { // uzaktaki lambaları kapat
+        {
+            Settle();
+            // uzaktaki lambaları kapat
             if (inGarage || (tick -= Time.deltaTime) > 0 || Current < 0 || presets[Current].night <= 0)
                 return;
             tick = .3f;
