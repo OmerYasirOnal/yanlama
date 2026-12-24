@@ -134,7 +134,9 @@ namespace UnityEngine
 
     public static class Physics
     {
-        static readonly Collider Zemin = new();
+        static readonly Collider zemin = new();
+        /// Zeminin adı: "zemin_yol", "zemin_arsa", "zemin_park"...
+        public static string Zemin { get => zemin.name; set => zemin.name = value; }
         /// Zemin yüksekliği (x, z). Boşsa düz.
         public static Func<float, float, float> Yukseklik;
 
@@ -163,7 +165,7 @@ namespace UnityEngine
                     n = new Vector3(-ex, 1, -ez).normalized;
             }
 
-            h = new RaycastHit{distance = t, normal = n, point = p, collider = Zemin};
+            h = new RaycastHit{distance = t, normal = n, point = p, collider = zemin};
             return true;
         }
     }

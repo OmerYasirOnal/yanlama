@@ -168,6 +168,40 @@ static class Olc
         return tepe;
     }
 
+    /// Yavaşken 1. viteste birden tam gaz ve tam yön: dört hız, düz ve %3 eğimde dört yön, asfalt ve toprak.
+    /// Kaçında spin olduğunu, kaç deneme yapıldığını ve en büyük açıyı verir.
+    static (int spin, int n, float tepe) Dalis(CarSave s)
+    {
+        int spin = 0, n = 0;
+        float tepe = 0;
+        foreach (string zemin in new[]{"zemin_yol", "zemin_arsa"})
+            foreach (float kmh in new[]{20f, 25f, 29f, 34f})
+                for (int yon = -1; yon < 4; yon++)
+                {
+                    Physics.Zemin = zemin;
+                    Kur(s, 1, kmh, 1);
+                    float e = yon < 0 ? 0 : .03f, ex = e * MathF.Sin(yon * MathF.PI / 2), ez = e * MathF.Cos(yon * MathF.PI / 2), pay = 0;
+                    Physics.Yukseklik = (x, z) => (ex * x + ez * z) * pay;
+                    bool dondu = false;
+                    Sur(4, t =>
+                    {
+                        pay = MathF.Min(1, t * 2);
+                        c.inThr = c.inSteer = 1;
+                    }, t =>
+                    {
+                        dondu |= MathF.Abs(Aci()) > 75;
+                        tepe = MathF.Max(tepe, Aci());
+                    });
+                    n++;
+                    if (dondu)
+                        spin++;
+                }
+
+        Physics.Zemin = "zemin_yol";
+        Physics.Yukseklik = null;
+        return (spin, n, tepe);
+    }
+
     /// Sağa yanlarken yön tuşu ters çevrilir: karşı yanda -25 dereceye oturma süresi (Kolay'da -12). Spin olursa -1, hiç oturmazsa 9
     /// (Kolay'da güçsüz araba kaymadan dönebilir, bu hata sayılmaz).
     static (float sure, float tepe) Gecis(CarSave s, int duzey, float bekle)
@@ -341,6 +375,9 @@ static class Olc
             var r = Alti().Select(a => (a.ad, g: YokusTut(a.s, false, e), el: YokusTut(a.s, true, e))).ToList();
             Satir(r.All(q => q.g <= 45 && q.el <= 45), $"%{e * 100:F0} yokuşta 10 sn tutma, açı en çok 45°", string.Join("  ", r.Select(q => $"{q.ad} {q.g:F0}/{q.el:F0}°")));
         }
+
+        var da = Alti().Select(a => (a.ad, d: Dalis(a.s))).ToList();
+        Satir(da.All(q => q.d.spin == 0 && q.d.tepe <= 60), "yavaşken birden tam gaz tam yön: spin yok, 60°", string.Join("  ", da.Select(q => $"{q.ad} spin {q.d.spin}/{q.d.n} tepe {q.d.tepe:F0}°")));
 
         foreach (int d in new[]{0, 1})
         {
@@ -577,23 +614,26 @@ static class Olc
         return s;
     }
 
-    /// surus.sh iz poyraz+ 1 tut|gaz|yokus|gecis|birak|duz|viraj
+    /// surus.sh iz poyraz+ 1 tut|gaz|dal|yokus|gecis|birak|duz|viraj
     static void Iz(string[] a)
     {
         var s = Sec(a[1]);
         int d = int.Parse(a[2]);
         float son = 0;
         string ne = a[3];
-        Kur(s, d, ne == "duz" ? 0 : ne is "gaz" or "yokus" ? 30 : ne == "viraj" ? 60 : 52, ne == "duz" ? 1 : ne == "viraj" ? 3 : 2);
+        Kur(s, d, ne == "duz" ? 0 : ne == "dal" ? 22 : ne is "gaz" or "yokus" ? 30 : ne == "viraj" ? 60 : 52, ne == "duz" ? 1 : ne == "viraj" ? 3 : ne == "dal" ? 1 : 2);
+        Physics.Zemin = Environment.GetEnvironmentVariable("ZEMIN") ?? Physics.Zemin;
         if (ne == "yokus")
             Physics.Yukseklik = (x, z) => .05f * z;
         Sur(ne is "duz" or "yokus" ? 12 : 6, t =>
         {
-            bool el = ne is not ("gaz" or "yokus" or "duz" or "viraj") && t < .45f;
+            bool el = ne is not ("gaz" or "dal" or "yokus" or "duz" or "viraj") && t < .45f;
             float yon = ne == "duz" || ne == "birak" && t > .45f ? 0 : ne == "gecis" && t > 2.5f ? -1 : 1;
             Tus(el ? 0 : 1, 0, yon, el);
             if (ne == "viraj")
                 c.inThr = HizTut(60);
+            if (ne == "dal")
+                c.inThr = c.inSteer = 1;
         }, t =>
         {
             if (c.blowOff)
