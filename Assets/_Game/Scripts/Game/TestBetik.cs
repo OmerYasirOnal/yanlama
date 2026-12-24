@@ -192,6 +192,7 @@ namespace Yanlama
             G.Spawn();
             if (!G.inGarage)
             {
+                G.phys.rb.isKinematic = false;
                 G.phys.engineOn = true;
                 G.phys.Teleport(yer + Vector3.up * .1f, yon);
             }
