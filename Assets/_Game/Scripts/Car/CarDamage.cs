@@ -45,7 +45,7 @@ namespace Yanlama
             public bool glass;
             public MeshRenderer r;
             public Material[] mats0;
-            public Rigidbody loose;
+            public Rigidbody loose, loose2;
         }
 
         readonly List<Part> parts = new();
@@ -261,6 +261,8 @@ namespace Yanlama
 
                 if (p.loose)
                     Destroy(p.loose.gameObject);
+                if (p.loose2)
+                    Destroy(p.loose2.gameObject);
             }
 
             parts.Clear();
@@ -272,6 +274,8 @@ namespace Yanlama
             Kill(hullMB);
             hullDirty = lensOff[0] = lensOff[1] = false;
             shift = default;
+            if (vis)
+                Array.Clear(vis.tekerKay, 0, 4);
             if (!ovV.IsCreated)
                 return;
             none.Dispose();
@@ -458,6 +462,30 @@ namespace Yanlama
         }
 
         /// Ezilmeyi arka planda başlatır; sonuç bir sonraki karede Finish ile ekrana gelir.
+        /// Çarpan yüzey tekere kadar girdiyse tekeri de önüne katar: geriye ve biraz içe kayar, burundan taşmaz.
+        void TekerIt(Ezilme e)
+        {
+            if (Mathf.Abs(e.d.z) < .35f)
+                return;
+            float r = vis.meta.tyreR;
+            for (int i = 0; i < 4; i++)
+            {
+                bool on = i < 2;
+                if (on != e.d.z < 0)
+                    continue;
+                float yan = i % 2 == 0 ? -1 : 1;
+                var t = new float3(yan * vis.meta.track, r, on ? vis.meta.axF : vis.meta.axR) + (float3)vis.tekerKay[i];
+                float bosluk = math.dot(t - e.p, e.d) - r;
+                float it = Mathf.Min(e.depth * e.Weight(t) + .05f - bosluk, .17f);
+                if (it <= 0)
+                    continue;
+                var k = vis.tekerKay[i] + new Vector3(0, 0, e.d.z * it);
+                k.z = Mathf.Clamp(k.z, -.17f, .17f);
+                k.x = -yan * Mathf.Abs(k.z) * .25f;
+                vis.tekerKay[i] = k;
+            }
+        }
+
         void Apply(Hit h, bool live)
         {
             if (busy && live && (bekle.Count > 0 || !job.IsCompleted))
@@ -468,6 +496,7 @@ namespace Yanlama
 
             Finish();
             var e = Of(h);
+            TekerIt(e);
             JobHandle all = default;
             foreach (var q in parts)
             {
@@ -687,22 +716,74 @@ namespace Yanlama
             }
         }
 
+        /// Parçanın kopan eşi; yan -1 ya da 1 ise yalnız o yandaki yarısı.
+        Rigidbody Kopar(Part q, Hit h, int yan)
+        {
+            var g = Instantiate(q.t.gameObject, q.t.position, q.t.rotation);
+            g.name = "kopuk_" + q.n;
+            foreach (var t in g.GetComponentsInChildren<Transform>())
+                t.gameObject.layer = 8;
+            var b = q.b;
+            if (yan != 0)
+            {
+                var m = Yarisi(q, yan);
+                g.GetComponent<MeshFilter>().sharedMesh = m;
+                g.AddComponent<AgSil>().ag = m;
+                b = m.bounds;
+            }
+
+            var bc = g.AddComponent<BoxCollider>();
+            bc.center = b.center;
+            bc.size = Vector3.Max(b.size * .8f, Vector3.one * .06f);
+            var rb = g.AddComponent<Rigidbody>();
+            rb.mass = q.n.StartsWith("kit") ? 4 : 12;
+            var yer = q.t.TransformPoint(b.center);
+            rb.linearVelocity = phys.rb.GetPointVelocity(yer) * .8f + transform.TransformDirection(h.d + Vector3.right * yan) * 1.5f + Vector3.up * 1.2f;
+            rb.angularVelocity = Random.insideUnitSphere * 5 - transform.forward * (yan * 4);   // dışa devrilir, ayakta kalmaz
+            return rb;
+        }
+
+        static Mesh Yarisi(Part q, int yan)
+        {
+            var ag = q.inst ? q.inst : q.src;
+            var m = Instantiate(ag);
+            var v = ag.vertices;
+            var b = new Bounds();
+            bool ilk = true;
+            for (int s = 0; s < ag.subMeshCount; s++)
+            {
+                var t = ag.GetTriangles(s);
+                var y = new List<int>(t.Length / 2);
+                for (int i = 0; i < t.Length; i += 3)
+                {
+                    if (v[t[i]].x * yan < 0)
+                        continue;
+                    for (int j = 0; j < 3; j++)
+                    {
+                        y.Add(t[i + j]);
+                        if (ilk)
+                            b = new Bounds(v[t[i + j]], Vector3.zero);
+                        ilk = false;
+                        b.Encapsulate(v[t[i + j]]);
+                    }
+                }
+
+                m.SetTriangles(y, s, false);
+            }
+
+            m.bounds = b;
+            return m;
+        }
+
         void Detach(Part q, bool live, Hit h)
         { // parça kopup yola düşer
             if (live && Application.isPlaying)
             {
-                var g = Instantiate(q.t.gameObject, q.t.position, q.t.rotation);
-                g.name = "kopuk_" + q.n;
-                foreach (var t in g.GetComponentsInChildren<Transform>())
-                    t.gameObject.layer = 8;
-                var bc = g.AddComponent<BoxCollider>();
-                bc.center = q.b.center;
-                bc.size = Vector3.Max(q.b.size * .8f, Vector3.one * .06f);
-                var rb = g.AddComponent<Rigidbody>();
-                rb.mass = q.n.StartsWith("kit") ? 4 : 12;
-                rb.linearVelocity = phys.rb.GetPointVelocity(q.t.position) * .8f + transform.TransformDirection(h.d) * 1.5f + Vector3.up * 1.2f;
-                rb.angularVelocity = Random.insideUnitSphere * 5;
-                q.loose = rb;
+                // İki yandaki dodik ve marşpiyel aynı ağda durur: ayrı ayrı düşsünler
+                bool cift = q.n.StartsWith("kit_flares") || q.n == "kit_skirt";
+                q.loose = Kopar(q, h, cift ? -1 : 0);
+                if (cift)
+                    q.loose2 = Kopar(q, h, 1);
             }
 
             q.r.enabled = false;

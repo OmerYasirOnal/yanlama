@@ -148,7 +148,8 @@ class Car:
         return out+[tube([(x-.01,y-.035,z+.02),(x+.05,y-.03,z+.015),(x+.09,y-.02,z+.01)],[.022,.016,.014],12,'black'),rbox(.012,.085,.10,.005,2,'black').rot('z',-8).move(x+.004,y-.025,z+.02)]
     def plate(s,front):
         y,z=s.d['plateF' if front else 'plateR']; sg=1 if front else -1; z=s.front_z(0,y,front)+sg*(.012 if s.p['bumper']=='skin' or not front else .062); q=rbox(.52,.112,.004,.0015,1,'black').move(0,y,z); w,h=.2575,.0535; zz=z+sg*.0026
-        v=np.array([[-w,y-h,zz],[w,y-h,zz],[w,y+h,zz],[-w,y+h,zz]]); u=np.array([[1,0],[0,0],[0,1],[1,1.]]) if front else np.array([[0,0],[1,0],[1,1],[0,1.]]); return merge([orient(Mesh(v,np.tile([0,0,sg],(4,1)),[[0,1,2],[0,2,3]],u,'plate'))]) if False else [q,orient(Mesh(v,np.tile([0,0,sg],(4,1)),[[0,1,2],[0,2,3]],u,'plate'))][1]
+        # ince ızgara, sacdan 5 mm önde: çarpmada sacla birlikte kıvrılır, içine gömülmez
+        a,c=np.meshgrid(np.linspace(-1,1,41),np.linspace(-1,1,11),indexing='ij'); m=grid(np.dstack([a*w,y+c*h,np.full_like(a,zz+sg*.0035)]),'plate',uv=np.c_[(.5-sg*a/2).ravel(),(c/2+.5).ravel()]); m.n[:]=(0,0,sg); return orient(m)
     def trunk_ex(s): return [] if s.k=='poyraz' else [s.plate(False)]
     def trims(s):
         p,d=s.p,s.d; o=[]
