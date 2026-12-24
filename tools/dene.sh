@@ -25,5 +25,10 @@ for i in {1..40}; do k=$(pgrep -f -- "-otodeneme $D " | head -1); [[ -n $k ]] &&
 [[ -n $k ]] || { echo "oyun açılmadı"; exit 1; }
 for i in {1..$(( ${4:-110} * 2 ))}; do kill -0 $k 2>/dev/null || { k=; break; }; sleep .5; done
 [[ -n $k ]] && echo "SÜRE DOLDU, kapatıldı"
+# "film" komutunun karelerini videoya çevirir
+for i in $D/*_0001.jpg(N); do
+  v=${i%_0001.jpg}
+  ffmpeg -v error -y -framerate 30 -i ${v}_%04d.jpg -c:v libx264 -crf 23 -preset veryfast -pix_fmt yuv420p -movflags +faststart $v.mp4 && rm -f ${v}_[0-9][0-9][0-9][0-9].jpg
+done
 cat $D/rapor.txt 2>/dev/null || { echo "rapor yok"; tail -5 $D/oyun.log; }
 grep -E "Exception|NullReference|Shader error" $D/oyun.log | sort | uniq -c | head -8

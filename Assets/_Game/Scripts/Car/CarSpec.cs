@@ -7,15 +7,15 @@ namespace Yanlama
     {
         public string id, title, desc;
         public int price;
-        public float mass, frontW, cgH, idle, redline, inertia, natBoost, finalD, shift, cda, maxSteer, brake, springF, springR, tyreMu, spool;
+        public float mass, frontW, cgH, idle, redline, inertia, natBoost, finalD, shift, cda, maxSteer, brake, springF, springR, arbF, arbR, tyreMu, spool;
         public float[] rpm, tq, gears;
         public bool turbo;
         public float tyreW, rimR, baseLock;
         public static readonly CarSpec[] All =
         {
-            new() {id = "atmaca", title = "Atmaca 1.6", desc = "80'lerin köşeli sedanı. Hafif, arkadan itiş, modifiyenin alfabesi.", price = 0, mass = 1035, frontW = .54f, cgH = .53f, idle = 850, redline = 6200, inertia = .13f, finalD = 4.10f, shift = .34f, cda = .78f, maxSteer = 36, brake = 1500, springF = 21000, springR = 19000, tyreMu = .90f, spool = 2700, tyreW = .175f, rimR = .165f, baseLock = .04f, rpm = new float[]{500, 1000, 2000, 3000, 3600, 4500, 5500, 6200, 7000, 8000}, tq = new float[]{60, 88, 114, 127, 131, 127, 114, 98, 74, 30}, gears = new[]{3.67f, 2.10f, 1.36f, 1.00f, .86f}},
-            new() {id = "poyraz", title = "Poyraz 200T", desc = "90'ların turbo kupesi. Hafif burun, kilitli diferansiyel, tam drift arabası.", price = 42000, mass = 1255, frontW = .53f, cgH = .48f, idle = 900, redline = 7400, inertia = .15f, natBoost = .70f, turbo = true, finalD = 4.08f, shift = .27f, cda = .66f, maxSteer = 40, brake = 2300, springF = 27000, springR = 25000, tyreMu = .98f, spool = 3000, tyreW = .215f, rimR = .205f, baseLock = .32f, rpm = new float[]{500, 1000, 2000, 3000, 4000, 5000, 6000, 7000, 7600, 8600}, tq = new float[]{80, 118, 146, 164, 176, 180, 174, 156, 136, 60}, gears = new[]{3.32f, 1.90f, 1.31f, 1.00f, .76f}},
-            new() {id = "lodos", title = "Lodos 2.8i", desc = "Uzun burunlu altı silindirli sedan. Ağır ama torku her devirde hazır.", price = 78000, mass = 1435, frontW = .51f, cgH = .52f, idle = 750, redline = 6500, inertia = .21f, finalD = 3.38f, shift = .30f, cda = .68f, maxSteer = 41, brake = 2700, springF = 29000, springR = 28000, tyreMu = .98f, spool = 2900, tyreW = .225f, rimR = .215f, baseLock = .20f, rpm = new float[]{500, 1000, 2000, 3000, 3950, 5000, 6000, 6500, 7200, 8000}, tq = new float[]{130, 185, 232, 262, 280, 268, 240, 212, 160, 60}, gears = new[]{4.21f, 2.49f, 1.66f, 1.24f, 1.00f}}
+            new() {id = "atmaca", title = "Atmaca 1.6", desc = "80'lerin köşeli sedanı. Hafif, arkadan itiş, modifiyenin alfabesi.", price = 0, mass = 1035, frontW = .54f, cgH = .53f, idle = 850, redline = 6200, inertia = .13f, finalD = 4.10f, shift = .34f, cda = .78f, maxSteer = 36, brake = 1500, springF = 21000, springR = 19000, arbF = 7500, arbR = 2800, tyreMu = .90f, spool = 2700, tyreW = .175f, rimR = .165f, baseLock = .04f, rpm = new float[]{500, 1000, 2000, 3000, 3600, 4500, 5500, 6200, 7000, 8000}, tq = new float[]{60, 88, 114, 127, 131, 127, 114, 98, 74, 30}, gears = new[]{3.67f, 2.10f, 1.36f, 1.00f, .86f}},
+            new() {id = "poyraz", title = "Poyraz 200T", desc = "90'ların turbo kupesi. Hafif burun, kilitli diferansiyel, tam drift arabası.", price = 42000, mass = 1255, frontW = .53f, cgH = .48f, idle = 900, redline = 7400, inertia = .15f, natBoost = .70f, turbo = true, finalD = 4.08f, shift = .27f, cda = .66f, maxSteer = 40, brake = 2300, springF = 27000, springR = 25000, arbF = 11000, arbR = 5500, tyreMu = .98f, spool = 3000, tyreW = .215f, rimR = .205f, baseLock = .32f, rpm = new float[]{500, 1000, 2000, 3000, 4000, 5000, 6000, 7000, 7600, 8600}, tq = new float[]{80, 118, 146, 164, 176, 180, 174, 156, 136, 60}, gears = new[]{3.32f, 1.90f, 1.31f, 1.00f, .76f}},
+            new() {id = "lodos", title = "Lodos 2.8i", desc = "Uzun burunlu altı silindirli sedan. Ağır ama torku her devirde hazır.", price = 78000, mass = 1435, frontW = .51f, cgH = .52f, idle = 750, redline = 6500, inertia = .21f, finalD = 3.38f, shift = .30f, cda = .68f, maxSteer = 41, brake = 2700, springF = 29000, springR = 28000, arbF = 10000, arbR = 4500, tyreMu = .98f, spool = 2900, tyreW = .225f, rimR = .215f, baseLock = .20f, rpm = new float[]{500, 1000, 2000, 3000, 3950, 5000, 6000, 6500, 7200, 8000}, tq = new float[]{130, 185, 232, 262, 280, 268, 240, 212, 160, 60}, gears = new[]{4.21f, 2.49f, 1.66f, 1.24f, 1.00f}}
         };
         public static CarSpec Get(string id)
         {
@@ -67,7 +67,7 @@ namespace Yanlama
 
             l.lockA = T(Tn.LockA);
             l.lockD = T(Tn.LockD);
-            l.preload = U(Up.Diff) > 0 ? 70 + 40 * U(Up.Diff) : s.baseLock * 90;
+            l.preload = s.baseLock * 90 + 15 * U(Up.Diff);
             if (l.lockA > .985f)
                 l.preload = 5000;
             float bf = s.brake * new[]{1, 1.18f, 1.42f, 1.7f}[U(Up.Brakes)] * T(Tn.BForce), bi = T(Tn.Bias);
@@ -75,7 +75,8 @@ namespace Yanlama
             l.brakeR = bf * (1 - bi) * 2;
             l.handbrake = 1900;
             l.maxSteer = s.maxSteer * new[]{1, 1.06f, 1.28f, 1.50f}[U(Up.Steer)] * T(Tn.Lock);
-            float mu = s.tyreMu * new[]{1, 1.09f, 1.19f, 1.30f}[U(Up.Tyres)];
+            // iyi amortisör tekeri yerde tutar: her kademe tutunmaya %1,5 ekler
+            float mu = s.tyreMu * new[]{1, 1.09f, 1.19f, 1.30f}[U(Up.Tyres)] * (1 + .015f * U(Up.Susp));
             float Pg(float p) => 1 - .16f * Mathf.Pow((p - 2.2f) / .9f, 2);
             l.pF = T(Tn.PF);
             l.pR = T(Tn.PR);
@@ -97,8 +98,8 @@ namespace Yanlama
             l.bumpR = cR * z * .75f * T(Tn.Bump);
             l.rebF = cF * z * 1.35f * T(Tn.Reb);
             l.rebR = cR * z * 1.35f * T(Tn.Reb);
-            l.arbF = 13000 * T(Tn.AF);
-            l.arbR = 7000 * T(Tn.AR);
+            l.arbF = s.arbF * T(Tn.AF);
+            l.arbR = s.arbR * T(Tn.AR);
             l.camF = T(Tn.CF);
             l.camR = T(Tn.CR);
             l.toe = T(Tn.Toe);
@@ -106,7 +107,34 @@ namespace Yanlama
             foreach (var t in s.tq)
                 maxT = Mathf.Max(maxT, t);
             l.clutch = maxT * l.tqMul * (1 + l.boostMax * .85f) * 1.7f + 60;
+            l.VitesDevirleri();
             return l;
+        }
+
+        float[] vitesDevri;
+        /// Tam gazda bu vitesten çıkılacak devir: üst vites tekere daha çok kuvvet vermeye başladığı an.
+        public float VitesDevri(int vites) => vitesDevri[Mathf.Clamp(vites, 1, gears.Length) - 1];
+
+        void VitesDevirleri()
+        {
+            float son = redline * .97f;
+            vitesDevri = new float[gears.Length];
+            for (int i = 0; i < gears.Length; i++)
+            {
+                vitesDevri[i] = son;
+                if (i == gears.Length - 1)
+                    break;
+                float oran = gears[i + 1] / gears[i];
+                for (float r = redline * .6f; r < son; r += 50)
+                {
+                    float simdi = Torque(r) * (1 + BoostAt(r) * .80f);
+                    float ustte = Torque(r * oran) * (1 + BoostAt(r * oran) * .80f) * oran;
+                    if (ustte < simdi)
+                        continue;
+                    vitesDevri[i] = r;
+                    break;
+                }
+            }
         }
 
         public float Torque(float rpm)
