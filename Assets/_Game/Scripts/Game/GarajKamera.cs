@@ -113,7 +113,7 @@ namespace Yanlama
             return 2 * Mathf.Atan(yari) * Mathf.Rad2Deg;
         }
 
-        /// Kimse dokunmuyorsa genel bakış yavaşça sağa sola salınır; araba hep önden görünür.
+        /// Kimse dokunmuyorsa genel bakış yavaşça öne doğru döner ve geri gelir; araba hep önden görünür, tabela panelin arkasına girmez.
         void Salin(float udt)
         {
             if (focus != Genel)
@@ -121,7 +121,7 @@ namespace Yanlama
             if (idle < 6)
                 idleYon = tgy;
             if ((idle += udt) > 6)
-                tgy = idleYon + 22 * Mathf.Sin((idle - 6) * .16f);
+                tgy = idleYon - 9 * (1 - Mathf.Cos((idle - 6) * .2f));
         }
     }
 }

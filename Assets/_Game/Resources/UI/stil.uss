@@ -65,3 +65,4 @@ ScrollView { flex-grow: 1; flex-shrink: 1; }
 .koyu:hover { background-color: rgb(60,62,66); }
 .cerceve { position: absolute; border-width: 3px; border-color: rgb(255,255,255); border-radius: 7px; }
 .kolsatiri { background-color: rgba(19,20,23,0.92); color: rgb(214,216,220); font-size: 18px; padding: 5px 12px; border-radius: 4px; }
+.zemin { background-color: rgba(14,15,18,0.80); border-radius: 6px; padding: 4px 14px 8px 14px; }

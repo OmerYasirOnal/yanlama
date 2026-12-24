@@ -27,8 +27,9 @@ namespace Yanlama
             PuanUi();
             HaritaUi();
             LastikUi();
-            trip = L("", "soluk golge", hud);
-            Abs(trip, null, 30, 34);
+            trip = L("", "sb zemin", hud);
+            Abs(trip, null, 24, 26);
+            trip.style.fontSize = 20;
             foreach (var e in hud.Query().ToList())
                 e.pickingMode = PickingMode.Ignore;
         }
@@ -71,8 +72,8 @@ namespace Yanlama
 
         void ParaUi()
         {
-            var k = E("", hud);
-            Abs(k, 30, 20);
+            var k = E("zemin", hud);
+            Abs(k, 20, 16);
             money = L("", "kalin golge", k);
             money.style.fontSize = 52;
             hedefKutu = E("", k);
@@ -88,8 +89,10 @@ namespace Yanlama
 
         void PuanUi()
         {
-            puanKutu = E("", hud);
-            Abs(puanKutu, 0, 26, 0);
+            var orta = E("", hud);
+            Abs(orta, 0, 16, 0);
+            orta.style.alignItems = Align.Center;
+            puanKutu = E("zemin", orta);
             puanKutu.style.alignItems = Align.Center;
             dScore = L("", "kara puan", puanKutu);
             var r = E("satir", puanKutu);
@@ -103,8 +106,9 @@ namespace Yanlama
             zincir.style.width = 220;
             zincir.style.marginTop = 6;
             zincirDolu = E("cubuk-ic", zincir);
-            warn = L("", "kalin golge", puanKutu);
+            warn = L("", "kalin zemin", orta);
             warn.style.fontSize = 28;
+            warn.style.marginTop = 6;
             warn.style.color = Kirmizi;
 
             ucan = L("", "kalin golge", hud);
@@ -174,6 +178,7 @@ namespace Yanlama
             if (!G || !G.phys)
                 return;
             toast.text = G.toastT > 0 ? G.toast : "";
+            Show(toast, toast.text != "");
             if (G.inGarage)
             {
                 OzetTus();
@@ -189,6 +194,7 @@ namespace Yanlama
             slow = .25f;
             trip.text = $"{G.env.presets[G.data.tod].title}   {(G.Car.odo / 1000).ToString("N1", TR)} km   F1 tuşlar";
             warn.text = G.phys.engineHeat > 112 ? "Motor kaynıyor, yavaşla" : !G.phys.engineOn ? "Motor stop etti (I)" : "";
+            Show(warn, warn.text != "");
             HedefTazele();
         }
 
@@ -239,13 +245,14 @@ namespace Yanlama
             vurus = Mathf.MoveTowards(vurus, 0, dt * 4);
             yandi = Mathf.MoveTowards(yandi, 0, dt * 1.3f);
             bool goster = var_ || yandi > 0;
+            Gizle(puanKutu, goster);
+            puanKutu.style.opacity = var_ ? 1 : yandi;
             Gizle(dScore, goster);
             Gizle(dPara, var_);
             Gizle(dInfo, var_);
             Gizle(zincir, var_);
             float boy = 1 + vurus * .22f;
             dScore.style.scale = new Scale(new Vector3(boy, boy, 1));
-            dScore.style.opacity = var_ ? 1 : yandi;
             dScore.style.color = var_ ? Color.Lerp(Soguk, Sicak, (G.combo - 1) / 2) : Kirmizi;
             ParaUcur(dt);
         }
