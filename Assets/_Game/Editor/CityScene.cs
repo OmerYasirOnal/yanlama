@@ -651,7 +651,7 @@ namespace Yanlama.EditorTools
                 new Env.Preset
                 {
                     title = "İkindi", sky = Sky("qwantani_late_afternoon_puresky"),
-                    skyLux = 8500, sunLux = 72000, sunEl = 21, sunAz = 100, skyAz = 116.2f, sun = Hx("FFD2A0"), warm = 14, tint = 10,
+                    skyLux = 8500, sunLux = 72000, sunEl = 21, sunAz = 100, skyAz = 116.2f, sun = Hx("FFEDD9"), warm = 4, tint = 10,
                     evMin = 10.5f, evMax = 14.5f, evComp = 1.5f, evStart = 13.2f, fogDist = 2400, fog = Hx("FFF1DC"), night = 0
                 },
                 new Env.Preset
