@@ -383,6 +383,9 @@ static class Olc
                 c.inThr = HizTut(60);
         }, t =>
         {
+            if (c.blowOff)
+                Console.WriteLine($"{t,5:F2} sn  boşaltma valfi");
+            c.blowOff = false;
             if (t < son + .249f)
                 return;
             son = t;

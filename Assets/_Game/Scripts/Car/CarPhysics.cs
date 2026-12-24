@@ -52,7 +52,7 @@ namespace Yanlama
         public float engineHeat = 70, engineHp = 1, coolHp = 1, steerBias;
         public Action<int> onShift;
         public Action onStall, onBlowOff, onBackfire;
-        float axF, axR, track, tyreR, idleI, prevThr, limT, spoolV, holdUp, hubMin, hubMax;
+        float axF, axR, track, tyreR, idleI, gazT, limT, holdUp, hubMin, hubMax;
         int mask;
         Vector3 lastV;
         readonly RaycastHit[] hits = new RaycastHit[1];
@@ -358,6 +358,24 @@ namespace Yanlama
             return Mathf.Clamp(1 - asiri * .05f, .25f, 1);
         }
 
+        /// Gaz kökteyken çeyrek saniye içinde bırakılırsa (ya da vites atarken kesilirse) boşaltma valfi açılır, egzoz geri teper.
+        void GazKesildi(float dt, float want)
+        {
+            gazT = thr > .55f ? .25f : gazT - dt;
+            if (gazT <= 0 || thr >= .35f || want >= .35f)
+                return;
+            gazT = 0;
+            if (boost > .22f)
+            {
+                blowOff = true;
+                onBlowOff?.Invoke();
+                boost *= .6f;
+            }
+
+            if (rpm > live.redline * .62f && live.exhaust > 0)
+                onBackfire?.Invoke();
+        }
+
         void Controls(float dt)
         {
             float want = engineOn ? inThr : 0;
@@ -414,17 +432,7 @@ namespace Yanlama
             if (real.level == 0)
                 want *= KolayGaz();
             thr = Mathf.MoveTowards(thr, want, dt * 14);
-            if (prevThr > .55f && thr < .35f && boost > .22f)
-            {
-                blowOff = true;
-                onBlowOff?.Invoke();
-                boost *= .35f;
-                spoolV *= .7f;
-            }
-
-            if (prevThr > .6f && thr < .3f && rpm > live.redline * .62f && live.exhaust > 0)
-                onBackfire?.Invoke();
-            prevThr = thr;
+            GazKesildi(dt, want);
             tcsOn = false;
             if (real.tcs && gear > 0)
             {
