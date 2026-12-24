@@ -125,7 +125,7 @@ namespace Yanlama.EditorTools
 
             Object.DestroyImmediate(wh);
             AssetDatabase.SaveAssets();
-            return o;
+            return o + ParkPrefab.Build();
         }
     }
 }
