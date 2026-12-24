@@ -160,6 +160,26 @@ static class Olc
     }
 
     static float enIyiG; // son Yanal ölçümünde çeyrek saniye tutulan en yüksek ivme
+    /// Eğimli ve dalgalı caddede yön tuşuna basmadan tam gaz kalkış; iki kez yandan dürtülür.
+    /// Dürtmeden 1 saniye sonra kalan en büyük açı: araba kuyruk sallamayı kendi kesmeli.
+    static float Kuyruk(CarSave s)
+    {
+        Kur(s, 1);
+        Physics.Yukseklik = (x, z) => .03f * x + .02f * z + .012f * MathF.Sin(z / 1.3f + x * 1.7f);
+        c.Teleport(new Vector3(0, .02f, 0), Quaternion.identity);
+        float a = 0;
+        foreach (float yan in new[]{.5f, -.7f})
+        {
+            Sur(1.6f, t => c.inThr = 1);
+            c.rb.angularVelocity += c.transform.up * yan;
+            Sur(1, t => c.inThr = 1);
+            Sur(1, t => c.inThr = 1, t => a = MathF.Max(a, MathF.Abs(Aci())));
+        }
+
+        Physics.Yukseklik = null;
+        return a;
+    }
+
     static float HizTut(float kmh) => Mathf.Clamp((kmh - Hiz) * .06f + .05f, 0, .5f);
 
     /// Hızını koruyan arabada, verilen yön girdisiyle 1-2,2 saniye arasında ortalama yanal ivme (g).
@@ -312,6 +332,9 @@ static class Olc
             var r = Alti().Select(a => (a.ad, e: Engel(a.s, b))).ToList();
             Satir(r.All(q => q.e.yatma < 20 && q.e.ziplama < .25f && !q.e.spin), $"yanlarken {(b ? "14 cm bordür" : "8 cm kasis")}", string.Join("  ", r.Select(q => $"{q.ad} yatma {q.e.yatma:F0}° zıplama {q.e.ziplama * 100:F0}cm{(q.e.spin ? " SPİN" : "")}")));
         }
+
+        var ku = Alti().Select(a => (a.ad, a: Kuyruk(a.s))).ToList();
+        Satir(ku.All(q => q.a <= 6), "tam gaz kalkışta dürtülünce kalan kuyruk, 6°", string.Join("  ", ku.Select(q => $"{q.ad} {q.a:F0}°")));
 
         var y = Alti().Select(a => (a.ad, y: YatmaOlc(a.s))).ToList();
         Satir(y[0].y is > (4) and < 6.5f, "gövde yatması, fabrika Atmaca 4-6,5°", string.Join("  ", y.Select(q => $"{q.ad} {q.y:F1}°")));
