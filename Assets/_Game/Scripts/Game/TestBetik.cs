@@ -19,6 +19,7 @@ namespace Yanlama
     ///   duzey 0..2                  Kolay, Dengeli, Simülasyon
     ///   sekme 0..4 / odak 0..5      garaj ekranının sekmesi / garaj kamerasının baktığı yer
     ///   tikla Satın al              ekranda görünen, yazısı böyle başlayan ilk düğmeye basar
+    ///   uzerine Turbo               fareyi bu yazının üstüne getirmiş gibi yapar
     ///   tamirhane 0 -0.05           garaj ayarı (Tn sırası), kaydırıcıyla aynı yoldan
     ///   para 1500 / parca 1 2       cepteki para / parçanın kademesi (Up sırası)
     ///   kamera 0..4                 oyunun kendi kameraları
@@ -103,6 +104,9 @@ namespace Yanlama
                     return Kare(2);
                 case "tikla":
                     Tikla(string.Join(" ", a.Skip(1)));
+                    return Kare(2);
+                case "uzerine":
+                    Uzerine(string.Join(" ", a.Skip(1)));
                     return Kare(2);
                 case "tamirhane":
                     G.ui.AyarDegis(I(a[1]), F(a[2]));
@@ -189,6 +193,20 @@ namespace Yanlama
             using var e = NavigationSubmitEvent.GetPooled();
             e.target = b;
             b.SendEvent(e);
+        }
+
+        /// Fareyi yazının üstüne getirmiş gibi: yazıya ve onu saran kartlara "fare girdi" olayı yollar
+        static void Uzerine(string yazi)
+        {
+            var b = G.ui.doc.rootVisualElement.Query<TextElement>().ToList().Find(q => q.text.StartsWith(yazi) && q.worldBound.width > 1);
+            if (b == null)
+                throw new Exception("ekranda böyle bir yazı yok");
+            for (VisualElement v = b; v != null; v = v.parent)
+            {
+                using var e = PointerEnterEvent.GetPooled();
+                e.target = v;
+                v.SendEvent(e);
+            }
         }
 
         static Vector3 V(string[] a, int i) => new(F(a[i]), F(a[i + 1]), F(a[i + 2]));

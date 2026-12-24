@@ -115,6 +115,8 @@ namespace Yanlama.EditorTools
                     return Cut(L2(n, "yama_d", "asphalt_06", .40f), .4f);
                 case "leke":
                     return Saydam(n, "leke_d", .5f);
+                case "g_leke":
+                    return Saydam(n, "leke_d", .62f);
                 case "kasis":
                     return Raw(n, "kasis_d", .35f);
                 case "betondirek":
@@ -232,7 +234,7 @@ namespace Yanlama.EditorTools
                 }
 
                 case "g_zemin":
-                    return L(n, "FFFFFF", .72f, "garage_floor", 4f, .7f);
+                    return L(n, "8A898A", .90f, "concrete_floor_worn_001", 3.6f, .6f);
                 case "g_duvar":
                     return L(n, "D6D3CC", .3f, "painted_plaster_wall", 3.4f);
                 case "g_tugla":
