@@ -4,41 +4,40 @@
 
 Bir Türk mahallesinde geçen, gerçekçi modifiye ve drift arabası oyunu. Unity 6 ve HDRP ile yapılıyor.
 
-**Durum: yaklaşık %60. Henüz oynanamıyor.** Arabalar, mahalle ve sürüş fiziği hazır. Garaj, arayüz ve kameralar yazıldı ama hiç çalıştırılmadı. Geliştirmeye şimdilik ara verildi, devam edecek.
+**Durum: oynanıyor, ama daha bitmedi.** Garajdan çıkıp mahallede ya da drift alanında yanlıyor, kazandığın parayla arabayı parça parça geliştiriyorsun. İndirilecek hazır sürüm henüz yok, denemek için Unity ile derlemek gerekiyor.
 
 | | |
 |---|---|
-| ![Poyraz, gövde kitiyle](docs/img/poyraz.jpg) | ![Atmaca, arka kanatla](docs/img/atmaca.jpg) |
-| ![Mahalle, gündüz](docs/img/mahalle-gunduz.jpg) | ![Mahalle, gece](docs/img/mahalle-gece.jpg) |
-| ![Lodos'un motoru](docs/img/lodos-motor.jpg) | ![Sürücü koltuğu](docs/img/ic-mekan.jpg) |
+| ![Drift alanında yanlama](docs/img/yanlama.jpg) | ![Garaj](docs/img/garaj.jpg) |
+| ![Çarşıdan geçiş](docs/img/carsi.jpg) | ![Drift alanı, gece](docs/img/gece.jpg) |
+| ![Direğe çarpmış araba](docs/img/hasar.jpg) | ![Sürücü koltuğu](docs/img/ic-mekan.jpg) |
 
-Görüntüler Unity düzenleyicisinden alındı, oyun içi görüntü değil.
+Görüntüler oyunun içinden.
 
-## Neredeyiz
+## Neler var
 
-Yüzdeler ölçüm değil, tahmindir.
+- **Üç araba**, içi, motoru ve dışıyla. On parça üçer kademe geliştiriliyor; süspansiyon, turbo basıncı, kamber, diferansiyel ve fren dengesi dahil 21 ayar var.
+- **Gerçekçi sürüş:** lastik, süspansiyon, turbo gecikmesi, vites ve diferansiyel ayrı ayrı hesaplanıyor. Üç düzey var: Kolay, Dengeli, Simülasyon.
+- **Parça ağırlığı:** her parçanın kilosu ve yeri var. Öne takılan turbo burnu ağırlaştırıyor, arkadan çıkan koltuk kıçı daha kolay koparıyor. Garajda toplam kilo, ön ve arka denge, parça parça döküm var.
+- **Çarpma hasarı:** sac hıza göre katlanıyor, tampon düşüyor, cam çatlıyor. Tamir garajda, parayla.
+- **Mahalle:** dükkânlar, kaldırım kenarında park etmiş arabalar, ara sokaklar ve gece projektörle aydınlanan bir drift alanı; öğle, ikindi, gün batımı ve gece.
 
-| Bölüm | Tahmin | Durum |
-|---|---|---|
-| Üç araba, iç mekân, motor bölmesi, modifiye parçaları | %90 | Modellendi, düzenleyicide görüldü |
-| Mahalle, yollar, dükkânlar, dört ayrı saat | %85 | Kuruldu. Son ışık ayarlarıyla yeniden kurulması gerekiyor |
-| Sürüş fiziği (lastik, süspansiyon, turbo, vites, diferansiyel) | %80 | Kolay ve Dengeli düzeyler düzenleyicide ölçüldü. Simülasyon düzeyi denenmedi |
-| Çarpma hasarı, duman, kıvılcım, lastik izi | %60 | Yazıldı, derleniyor. Çarpışmada denenmedi |
-| Motor, turbo ve lastik sesi | %55 | Kodla üretiliyor. Dosyaya yazılıp izgesine bakıldı, kulakla ve oyunda denenmedi |
-| Kameralar, garaj, modifiye ekranı, göstergeler, kayıt | %40 | Yazıldı, derleniyor. Hiç çalıştırılmadı (`garaj-arayuz` dalı) |
-| Oynanabilir uygulama, akıcılık | %0 | Başlanmadı |
+## Eksikler
+
+- Sokakta hareketli araba ve insan yok.
+- Oyun kolu sürüşte ve garajda çalışacak biçimde yazıldı ama gerçek kolla denenmedi.
+- Apple M4 Pro'da, 2560x1440 ve Dengeli kalitede ortalama gündüz 78, gece drift alanında 65 kare/sn ölçüldü. Ara ara takılıyor, yaklaşık 2,6 GB bellek kullanıyor.
+- Seslerin karışımı kulakla ayarlanmadı.
 
 ## Arabalar
 
-Hepsi kurgu ve arkadan itiş. Değerler düzenleyicideki fizik denemesinden, fabrika haliyle:
+Hepsi kurgu ve arkadan itiş. Değerler fizik denemesinden, içinde sürücüyle:
 
-| Araba | Güç | 0-100 | Son hız | 100-0 fren |
-|---|---|---|---|---|
-| Atmaca | 89 bg | 11,7 sn | 161 km/sa | 45 m |
-| Poyraz | 243 bg | 7,5 sn | 242 km/sa | 42 m |
-| Lodos | 205 bg | 7,6 sn | 222 km/sa | 45 m |
-
-On parça üçer kademe geliştiriliyor, 21 ayar kaydırıcısı var (süspansiyon, turbo basıncı, kamber, diferansiyel, fren dengesi ve diğerleri).
+| Araba | Boş ağırlık | Güç | 0-100 | 400 m | 100-0 fren | Bütün parçalarla |
+|---|---|---|---|---|---|---|
+| Atmaca | 985 kg | 89 bg | 11,9 sn | 18,4 sn | 47 m | 280 bg, 0-100 5,1 sn |
+| Poyraz | 1255 kg | 243 bg | 7,3 sn | 15,4 sn | 43 m | 484 bg, 0-100 4,8 sn |
+| Lodos | 1400 kg | 205 bg | 7,7 sn | 15,5 sn | 43 m | 642 bg, 0-100 4,4 sn |
 
 ## Kurulum
 
@@ -50,26 +49,30 @@ cd yanlama
 python3 tools/kur.py
 ```
 
-`kur.py` 391 MB'lık bina modelini açar. **Unity'yi ilk kez açmadan önce çalıştır.** Sonra klasörü Unity Hub ile aç ve `Assets/_Game/Scenes/Mahalle.unity` sahnesine bak.
+`kur.py` 391 MB'lık bina modelini açar. **Unity'yi ilk kez açmadan önce çalıştır.** Sonra klasörü Unity Hub ile açıp `Assets/_Game/Scenes/Mahalle.unity` sahnesini oynat, ya da uygulamayı derle:
+
+```bash
+tools/unity.sh ac && tools/insa.sh uygulama && tools/unity.sh kapat
+open Builds/Yanlama.app
+```
 
 ## Neyle yapıldı
 
 - **Unity 6.3 ve HDRP 17.3**, Input System, UI Toolkit
 - **Kendi araba fiziği** (`Assets/_Game/Scripts/Car/CarPhysics.cs`), saniyede 200 adım. Unity'nin hazır tekerlek bileşeni kullanılmıyor
 - **Python ile üretilen modeller** (`tools/`): araba gövdeleri, binalar, jantlar ve ağaçlar koddan çıkıyor
-- **Kodla üretilen ses** (`Assets/_Game/Scripts/Audio/EngineSynth.cs`), ses kaydı yok
+- **Ses:** [OpenGameArt](https://opengameart.org) kayıtları (CC0), devire ve gaza göre karışımı `Assets/_Game/Scripts/Audio/` içinde
 - **[Poly Haven](https://polyhaven.com)** dokuları, sokak eşyaları ve gökyüzü (CC0)
 
 Kod Claude Code ile birlikte yazıldı.
 
 ## Yol haritası
 
-Yapılacaklar [Issues](https://github.com/OmerYasirOnal/yanlama/issues) sayfasında. Sıradaki hedef **v0.1, ilk oynanabilir sürüm**:
+Yapılacaklar [Issues](https://github.com/OmerYasirOnal/yanlama/issues) sayfasında. Sıradaki hedef **v0.1, indirilebilir ilk sürüm**:
 
-1. Garaj ve arayüzü sahneye bağla, ilk kez çalıştır
-2. Hasarı, sesi ve Simülasyon düzeyini oyunda dene
-3. Akıcılığı ölç ve ayarla
-4. Mac uygulamasını derle
+1. Takılmaları ve bellek kullanımını azalt
+2. Garaj ekranını yenile
+3. Mac uygulamasını yayımla
 
 Kaldığımız yer, komutlar ve bilinen eksikler: [docs/DURUM.md](docs/DURUM.md)
 
@@ -83,6 +86,6 @@ Kod ve bu projede üretilen modeller [MIT](LICENSE). Hazır alınan içerik: [UC
 
 ## English
 
-Yanlama ("drifting sideways") is a realistic street tuning and drift car game set in a Turkish neighbourhood, made with Unity 6.3 HDRP. It is about 60% done and **not playable yet**: cars, neighbourhood and driving physics exist, while the garage, UI and cameras are written but have never been run (branch `garaj-arayuz`). Development is paused and will continue.
+Yanlama ("drifting sideways") is a realistic street tuning and drift car game set in a Turkish neighbourhood, made with Unity 6.3 HDRP. It is **playable but unfinished**: you drift around the neighbourhood or a drift lot, earn money and upgrade the car part by part. There is no ready-made download yet, so you have to build it with Unity.
 
 To open it, clone the repo, run `python3 tools/kur.py` **before the first Unity launch**, then open the folder with Unity 6000.3.29f1. Code and models made here are MIT licensed. Third-party content is listed in [UCUNCU_TARAF.md](UCUNCU_TARAF.md).

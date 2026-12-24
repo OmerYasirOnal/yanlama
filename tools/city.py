@@ -163,7 +163,7 @@ class Bld:
             u0=off+i*sw;u1=u0+sw; a,b,c,d=u0+.22,u1-.22,.12,2.72; s.cell(fr,u0,u1,-g0,g,a,b,c,d,wall0,.24); closed=r.random()<.28; sg=Bld.cnt%NSIGN; Bld.cnt+=1
             if closed: s.wq(fr,a,b,c,d,-.16,'kepenk')
             else:
-                k=r.randrange(4); s.wq(fr,a,b,c,d,-.22,'vitrin',[(k/4+.003,0),(k/4+.247,0),(k/4+.247,1),(k/4+.003,1)]); m=max(2,int((b-a)/1.25))
+                r.randrange(4); e=.002; x0,x1=(sg%3)/3+e,(sg%3+1)/3-e; y0,y1=1-(sg//3+1)/6+e,1-(sg//3)/6-e; s.wq(fr,a,b,c,d,-.22,'vitrin',[(x1,y0),(x0,y0),(x0,y1),(x1,y1)]); m=max(2,int((b-a)/1.25))
                 for j in range(m+1): s.bx(fr,a+.03+(b-a-.06)*j/m,(c+d)/2,-.18,.06,d-c,.07,'alu2')
                 s.bx(fr,(a+b)/2,c+.12,-.18,b-a,.24,.06,'alu2'); s.bx(fr,(a+b)/2,2.15,-.18,b-a,.06,.07,'alu2')
             s.bx(fr,(u0+u1)/2,3.17,.09,sw-.24,.80,.16,'alu2'); s.wq(fr,u0+.16,u1-.16,2.80,3.54,.175,'tabela',[((sg%3+1)/3-.002,1-(sg//3+1)/6+.004),((sg%3)/3+.002,1-(sg//3+1)/6+.004),((sg%3)/3+.002,1-(sg//3)/6-.004),((sg%3+1)/3-.002,1-(sg//3)/6-.004)])
@@ -227,13 +227,38 @@ def patch(cx,cz,ry,w,l,dy,mat,uv=None,n=4):
     a=np.radians(ry); t=np.array([np.sin(a),np.cos(a)]); s_=np.array([np.cos(a),-np.sin(a)]); P=np.array([[np.array([cx,cz])+s_*(i/n-.5)*w+t*(j/n-.5)*l for j in range(n+1)] for i in range(n+1)]); Y=H(P[...,0],P[...,1])+dy; U=np.array([[(i/n,j/n) for j in range(n+1)] for i in range(n+1)]).reshape(-1,2); U=U if uv is None else U*np.array(uv); g=grid(np.stack([P[...,0],Y,P[...,1]],-1),mat,uv=U); 
     if g.n[:,1].mean()<0: g.flip()
     return orient(g)
+def park_yerleri(gecit,dogus,kasis):
+    """Kaldırım kenarında duran arabaların yerleri (sabit tohum). Ara sokakta tek yana, caddede seyrek iki yana.
+    Kavşak ağzı, yaya geçidi, kasis, drift alanı girişi ve oyuncunun doğduğu yer boş kalır; çevre yolu dar, orada araba durmaz.
+    Üçte biri iki tekeri kaldırımda durur, aralıklar ve açılar cetvel gibi değildir."""
+    Q=random.Random(47); out=[]; dolu=[]
+    RENK=[('E4E3DE',26),('B4B7BA',18),('6E7276',14),('1B1C1F',18),('F2F1EC',8),('8E1F1C',5),('233F6B',5),('B9A98A',6)]
+    for ad,yan,ara in (('cadde',1,26),('cadde',-1,26),('s1',1,13),('s2',-1,13),('s3',1,13),('s4',1,16),('s5',-1,13),('s6',1,13),('s7',-1,13),('s8',1,16)):
+        p,w=ST[ad]; ln=LineString(p); diger=unary_union([LineString(q).buffer(v/2) for q,v in LINES if not np.array_equal(q,p)]+[Point(0,0).buffer(19)]); s=9.
+        while s<ln.length-9:
+            e=np.array(ln.interpolate(s).coords[0]); b=np.array(ln.interpolate(s+.5).coords[0]); t=nrm(b-e); n=np.array([t[1],-t[0]])*yan
+            usul=ad!='cadde' and Q.random()<.36; c=e+n*(w/2-(.28 if usul else 1.10)+Q.uniform(-.16,.06)); P=Point(*c); s+=1.2
+            if diger.distance(P)<13 or lotgate.distance(P)<9 or LOT.distance(P)<5: continue
+            if np.linalg.norm(c-dogus)<30 or any(np.linalg.norm(c-np.array(g[0]))<8 for g in gecit) or any(np.linalg.norm(c-k)<6 for k in kasis): continue
+            if any(np.linalg.norm(c-q)<5.0 for q in dolu): continue
+            if Q.random()<.42: s+=Q.uniform(5,ara); continue
+            if usul and any(np.linalg.norm(c-np.array([k['x'],k['z']]))<max(k['sx'],k['sz'])/2+2.3 for k in park_engel): continue
+            d=t*yan; ry=math.degrees(math.atan2(d[0],d[1]))+Q.gauss(0,2.4 if usul else 1.7)
+            # iki teker kaldırımda: araba .14 m'lik bordüre yan yatar (iz genişliği 1,45 m), ortası yarısı kadar yükselir
+            nn=HN(*c); nn=nrm(nn-np.array([n[0],0,n[1]])*(.14/1.45)) if usul else nn
+            dolu.append(c); out.append(dict(x=float(c[0]),y=float(H(*c))+(.07 if usul else 0),z=float(c[1]),ry=float(ry),nx=float(nn[0]),ny=float(nn[1]),nz=float(nn[2]),i=Q.randrange(1000),renk=Q.choices([r for r,_ in RENK],[k for _,k in RENK])[0],kaldirim=usul))
+            s+=4.4+abs(Q.gauss(0,.9))
+    # en çok 60: fazlası sokağa eşit dağılarak çıkar
+    while len(out)>58: out.pop(Q.randrange(len(out)))
+    print('park etmiş araba',len(out),'kaldırımda',sum(o['kaldirim'] for o in out)); return out
 def main():
     import os,sys,pickle; pk='out/place.pkl'
     if os.path.exists(pk) and '--yeni' not in sys.argv: dat,st=pickle.load(open(pk,'rb')); R.setstate(st)
     else: dat=place(); pickle.dump((dat,R.getstate()),open(pk,'wb'))
     nodes,props,cols,used,fronts,park=dat; G_=0; print('bina',len(nodes),'park alanı',round(park.area)); G=[]
-    lotp=LOT.buffer(-1.5); roadA=road.difference(lotp); G.append(('zemin_yol',(0,0,0),[surf(roadA,0,'asfalt',7.),surf(lotp.intersection(road),0,'asfalt2',9.)])); G.append(('zemin_kaldirim',(0,0,0),[surf(walk.buffer(-.0),.14,'parke',5.),curbs(road)])); 
-    inn=[b for b in blocks if not b.equals(park)]; G.append(('zemin_arsa',(0,0,0),[surf(unary_union(inn),.13,'beton',25.),surf(outer,.13,'toprak',60.)])); pth=unary_union([LineString([park.centroid.coords[0],p]).buffer(1.3) for p in np.array(park.exterior.coords)[::max(1,len(park.exterior.coords)//7)]]+[park.centroid.buffer(7)]).intersection(park); G.append(('zemin_park',(0,0,0),[surf(park.difference(pth),.15,'cim',8.),surf(pth,.16,'parke2',6.),surf(isl_in,.24,'cim',2.)]))
+    import city_alan; al=city_alan.kur(sys.modules[__name__],LOT.buffer(-1.5).intersection(road))
+    lotp=LOT.buffer(-1.5); roadA=road.difference(lotp); G.append(('zemin_yol',(0,0,0),[surf(roadA,0,'asfalt',7.)]+al.zemin)); G.append(('zemin_kaldirim',(0,0,0),[surf(walk.buffer(-.0),.14,'parke',5.),curbs(road)])); 
+    kucuk=[q for q in map(Polygon,paved.interiors) if q.area<=300 and not q.contains(Point(0,0))]; inn=[b for b in blocks if not b.equals(park)]; G.append(('zemin_arsa',(0,0,0),[surf(unary_union(inn+kucuk),.13,'beton',25.),surf(outer,.13,'toprak',60.)])); pth=unary_union([LineString([park.centroid.coords[0],p]).buffer(1.3) for p in np.array(park.exterior.coords)[::max(1,len(park.exterior.coords)//7)]]+[park.centroid.buffer(7)]).intersection(park); G.append(('zemin_park',(0,0,0),[surf(park.difference(pth),.15,'cim',8.),surf(pth,.16,'parke2',6.),surf(isl_in,.24,'cim',2.)]))
     # çizgiler
     mk=[]; keep=lambda ln:ln
     def lane(p,w,dash,off=0,ww=.12):
@@ -254,8 +279,7 @@ def main():
                 for i in range(m): cc=c+n*(-(m-1)/2+i)*1.0; mk.append(patch(cc[0],cc[1],ry,.5,3.0,.012,'cizgi',(.5,3)))
                 sg=1 if s==0 else -1; cc=c+t*sg*2.6+n*sg*(w/4); mk.append(patch(cc[0],cc[1],ry,w/2-.5,.35,.012,'cizgi',(3,.35))); cross.append((c,t*sg,n*sg,w))
     lc=np.array(LOT.centroid.coords[0]); la=1.5
-    for row in(-34,34):
-        for i in range(24): x=-34.5+i*3.0; a=np.radians(la); cc=lc+np.array([x*np.cos(a)-row*np.sin(a),x*np.sin(a)+row*np.cos(a)]); mk.append(patch(cc[0],cc[1],-la,.10,5.0,.012,'cizgi',(.1,5)))
+    mk+=al.cizgi
     # kasisler (fiziği olan)
     hump=[]; hp=[('s1',.45),('s2',.6),('s3',.4),('s5',.5),('s6',.45),('s8',.30),('s4',.18),('s4',.82),('s7',.3)]
     for k,f in hp:
@@ -343,6 +367,22 @@ def main():
         elif sg==2:
             for i in range(3): c=base+n*.5+t*(sw*.2+i*.18); prop('old_tyre',c,0,'d')
         elif R.random()<.4: c=base+n*.8+t*sw*.35; prop('standing_chalkboard_01',c,math.degrees(math.atan2(n[0],n[1])),'d')
+    # dükkân önü: işe göre tezgâh, masa ya da ayaklı tabela. Hepsi duvardan en çok 1,25 m, kaldırımın kalanı ve yol boş.
+    rr=random.Random(31); onu=[]
+    for sg,cl,pw,n,t,sw in fronts:
+        if cl: continue
+        base=np.array([pw[0],pw[2]]); ry=math.degrees(math.atan2(n[0],n[1])); x_=np.array([math.cos(math.radians(ry)),-math.sin(math.radians(ry))]); ms=[]
+        def koy(m,x,z=0.,don=0.):
+            c=base+x_*x+n*z; ms.extend(q.rot('y',ry+don).move(c[0],float(H(*c))+.14,c[1]) for q in m); return c
+        def engel(c,sx,sy,sz): cols.append(dict(x=float(c[0]),y=float(H(*c))+.14+sy/2,z=float(c[1]),ry=ry,sx=sx,sy=sy,sz=sz)); taken.append(c)
+        if sg in SERGI:
+            w=min(2.3,sw*.5); x=(sw*.5-w*.5-.35)*rr.choice([-1,1]); koy(sergi(w,atlas(sg,*SERGI[sg])),x); engel(base+x_*x+n*.7,w,1.,.9)
+        elif sg in(3,4,12):
+            for i in(-1,1): x=i*sw*.24; koy(masa(rr),x,.8,rr.uniform(-8,8)); engel(base+x_*x+n*.8,.6,.74,.6)
+        if sg not in(1,3,12) and rr.random()<.55: koy(ayakli(sg),sw*.36*rr.choice([-1,1]) if sg not in SERGI else 0,1.0,rr.uniform(-14,14))
+        if ms: onu.append((sg,pw,ms))
+    for sg,pw,ms in onu: nodes.append(('onu',(pw[0],0,pw[2]),ms))
+    print('dükkân önü',len(onu),'/',len(fronts))
     a=np.radians(la)
     for i in range(16):
         side=R.choice([-1,1]); x=R.uniform(-36,36); c=lc+np.array([x*np.cos(a)-side*37*np.sin(a),x*np.sin(a)+side*37*np.cos(a)]); prop('concrete_road_barrier_02',c,R.choice([0,0,4,-6]),'s',0) if free(c,2.2) else None
@@ -361,13 +401,42 @@ def main():
         for i in range(len(pts)-1):
             a_,b_=pts[i],pts[i+1]; L=np.linalg.norm(b_-a_); m=(a_+b_)/2; ry=math.degrees(math.atan2((b_-a_)[0],(b_-a_)[1])); y=float(H(*m)); wl+= [rbox(.22,2.6,L+.02,.01,1,'w_gri').rot('y',ry).move(m[0],y+.9,m[1]),rbox(.32,.08,L+.02,.01,1,'mermer').rot('y',ry).move(m[0],y+2.24,m[1])]; cols.append(dict(x=m[0],y=y+2.,z=m[1],ry=ry,sx=.3,sy=6.,sz=L+.1))
     G.append(('duvarlar',(0,0,0),wl))
+    props[:]=[q for q in props if q['p']!='concrete_road_barrier_02']  # eski rastgele bariyerlerin yerini city_alan aldı
+    nodes.append(('alan',(lc[0],0,lc[1]),al.esya)); props+=al.props; cols+=al.cols; save('out/alan.ymesh',[('duba',(0,0,0),city_alan.duba())],{})
     for c in poles: cols.append(dict(x=c[0],y=float(H(*c))+3,z=c[1],ry=0,sx=.26,sy=6,sz=.26))
     for c,d,h in lamps: cols.append(dict(x=c[0],y=float(H(*c))+3,z=c[1],ry=0,sx=.18,sy=6,sz=.18))
+    global park_engel; park_engel=[k for k in cols if k['sx']<9]+[dict(x=q['x'],z=q['z'],sx=.6,sz=.6) for q in props if q['p']!='water_manhole_cover' and q['k']!='s']
+    parkli=park_yerleri(cross,np.array([-62.,-12.]),[np.array(LineString(ST[k][0]).interpolate(f,normalized=True).coords[0]) for k,f in hp])
     sp=np.array([-60.,-8.]); ln=LineString(ST['cadde'][0]); s=ln.project(Point(*sp)); a_=np.array(ln.interpolate(s).coords[0]);b_=np.array(ln.interpolate(s+1).coords[0]); t=nrm(b_-a_); n=np.array([t[1],-t[0]]); sp=a_+n*4.6
-    meta=dict(props=props,cols=cols,lamps=lj,spawn=dict(x=float(sp[0]),y=float(H(*sp))+.1,z=float(sp[1]),ry=float(math.degrees(math.atan2(t[0],t[1])))),lot=dict(x=float(lc[0]),y=float(H(*lc)),z=float(lc[1])),park=dict(x=float(pc[0]),y=float(H(*pc)),z=float(pc[1])),ring=[[float(q[0]),float(H(*q)),float(q[1])] for q in RING[::4]])
+    meta=dict(props=props,cols=cols,parkli=parkli,projeler=al.isik,lamps=lj,spawn=dict(x=float(sp[0]),y=float(H(*sp))+.1,z=float(sp[1]),ry=float(math.degrees(math.atan2(t[0],t[1])))),lot=dict(x=float(lc[0]),y=float(H(*lc)),z=float(lc[1])),park=dict(x=float(pc[0]),y=float(H(*pc)),z=float(pc[1])),ring=[[float(q[0]),float(H(*q)),float(q[1])] for q in RING[::4]])
     n1=save('out/city_ground.ymesh',G,{}); cell={}
-    for nm,pv,ms in nodes: cell.setdefault((int(pv[0]//55),int(pv[2]//55)),[]).extend(ms)
-    n2=save('out/city_bld.ymesh',[(f'binalar_{a}_{b}',(a*55.+27,0,b*55.+27),ms) for (a,b),ms in cell.items()],{}); json.dump(meta,open('out/city.json','w'),default=float); print('zemin üçgen',n1,'bina üçgen',n2,'eşya',len(props),'çarpışma',len(cols),'lamba',len(lj))
+    # İnce parçalar (doğrama, çanak, saksı, demir) üçgenlerin üçte ikisi ama uzaktan görünmez: ayrı ve küçük bölmelere konur,
+    # oyun bunları uzaklığa göre çizmez (Goruntu.cs, ince parça uzaklığı).
+    ince={'pvc','pvcb','canak','saksi','demir','alu2','boru','gunes','bez1','bez2','bez3','bez4'}
+    for nm,pv,ms in nodes:
+        for m in ms: d=m.mat in ince; k=28. if d else 55.; cell.setdefault(('ince' if d else 'binalar',k,int(pv[0]//k),int(pv[2]//k)),[]).append(m)
+    n2=save('out/city_bld.ymesh',[(f'{ad}_{a}_{b}',(a*k+k/2,0,b*k+k/2),ms) for (ad,k,a,b),ms in cell.items()],{}); json.dump(meta,open('out/city.json','w'),default=float); print('zemin üçgen',n1,'bina üçgen',n2,'eşya',len(props),'çarpışma',len(cols),'lamba',len(lj))
+# dükkân önü tezgâhı: vitrin resminin hangi satırı sergilenir (o dükkânın karesinde soldan, alttan başlayan oranlar)
+SERGI={0:(.06,.42,.94,.60),1:(.04,.10,.96,.66),6:(.04,.05,.96,.40),8:(.04,.05,.96,.38),10:(.04,.20,.66,.68),14:(.06,.05,.94,.40)}
+def atlas(sg,u0,v0,u1,v1): a=(sg%3)/3; b=1-(sg//3+1)/6; return [(a+u1/3,b+v0/6),(a+u0/3,b+v0/6),(a+u0/3,b+v1/6),(a+u1/3,b+v1/6)]
+def dort(P,uv,mat): P=np.array(P,float); n=nrm(np.cross(P[1]-P[0],P[2]-P[0])); return orient(Mesh(P,np.tile(n if n[2]>0 else -n,(4,1)),[[0,1,2],[0,2,3]],uv,mat))
+def sergi(w,uv):
+    h=w/2; g=[]
+    def tahta(sx,sy,sz,x,y,z,ax=0): g.append(rbox(sx,sy,sz,.008,1,'g_ahsap').rot('x',ax).move(x,y,z))
+    al,on,ar=.46,1.08,.32; yu=1.02; eg=math.degrees(math.atan2(yu-al,on-ar)); L=math.hypot(yu-al,on-ar)
+    tahta(w,.03,L,0,(al+yu)/2-.02,(on+ar)/2,eg)
+    for x in(-h+.02,h-.02): tahta(.04,.09,L+.02,x,(al+yu)/2+.02,(on+ar)/2,eg); tahta(.05,al,.05,x,al/2,on-.04); tahta(.05,yu,.05,x,yu/2,ar+.03)
+    tahta(w,.14,.03,0,al-.01,on+.01); tahta(w,.05,.03,0,.14,on-.04)
+    g.append(dort([(-h+.04,al+.015,on-.01),(h-.04,al+.015,on-.01),(h-.04,yu+.015,ar+.01),(-h+.04,yu+.015,ar+.01)],uv,'vitrin')); return g
+def ayakli(sg):
+    g=[]
+    for k,(z,ax) in enumerate(((.16,-12),(-.16,12))):
+        g.append(rbox(.62,.98,.03,.008,1,'demir').rot('x',ax).move(0,.50,z))
+    q=dort([(-.28,-.10,.02),(.28,-.10,.02),(.28,.12,.02),(-.28,.12,.02)],atlas(sg,.01,.03,.99,.97),'tabela').rot('x',-12).move(0,.72,.16); g.append(q); return g
+def masa(r):
+    g=[rbox(.68,.03,.68,.012,1,r.choice(['bez2','bez3','g_ahsap'])).move(0,.72,0)]+[rbox(.035,.71,.035,.005,1,'demir').move(x,.355,z) for x in(-.29,.29) for z in(-.29,.29)]
+    for i in range(3): x,z=r.uniform(-.22,.22),r.uniform(-.22,.22); g+= [revolve([(0,.045),(.006,.052),(.01,.03)],12,'y','canak').move(x,.735,z),revolve([(0,.018),(.03,.017),(.07,.026),(.071,1e-4)],10,'y','saksi').move(x,.743,z)]
+    return g
 def patch_v(w,h,k):
     u=(k%4)/4;v=1-(k//4+1)/2; return orient(Mesh([[-w/2,-h/2,0],[w/2,-h/2,0],[w/2,h/2,0],[-w/2,h/2,0]],np.tile([0,0,1.],(4,1)),[[0,1,2],[0,2,3]],[[u+.25,v],[u,v],[u,v+.5],[u+.25,v+.5]],'levha'))
 G_w=[]

@@ -1,41 +1,50 @@
 # Kaldığımız yer (24 Aralık 2026)
 
-Geliştirmeye ara verildi. Bu sayfa kaldığı yerden devam edecek kişi için.
+Oyun uçtan uca oynanıyor: garaj, sürüş, para, parça alma, hasar, tamir ve kayıt. Fizik `tools/surus.sh` tablosundaki bütün hedefleri geçiyor. v0.1 derlendi ve kendi kendine süren denemelerden geçti; yayımlanmadı, elle oynanmadı.
 
 ## Dallar
 
 - `main`: arabalar, mahalle, fizik, hasar, efekt ve ses kodu.
-- `garaj-arayuz`: bunların üstüne oyun akışı, kameralar, garaj, arayüz, kayıt ve otomatik deneme. Taslak PR olarak açık.
+- `garaj-arayuz`: bunların üstüne oyun akışı, kameralar, garaj, arayüz, kayıt ve otomatik deneme. Geliştirme burada sürüyor, taslak PR olarak açık.
 
-## Devam ederken ilk adımlar
+## Kurmak ve denemek
 
-`garaj-arayuz` dalında, Unity düzenleyicisi açıkken:
+Gerekenler: macOS, Unity 6000.3.29f1 ve [Unity CLI](https://unity.com).
 
 ```bash
-tools/u.sh r
-tools/u.sh e 'return Yanlama.EditorTools.GameScene.Setup();' 200
-tools/u.sh e 'return Yanlama.EditorTools.GameScene.Assemble();' 200
-tools/u.sh e 'return Yanlama.EditorTools.GameScene.Player();' 600
+tools/derle.sh              # Unity açmadan derleme denetimi, birkaç saniye
+tools/unity.sh ac           # Unity'yi ekransız açar
+tools/insa.sh sahne         # ayarları, mahalleyi, arabaları, garajı ve oyunu koddan yeniden kurar
+tools/insa.sh uygulama      # Builds/Yanlama.app
+tools/unity.sh kapat
 ```
 
-Sırasıyla derler, HDRP ve uygulama ayarlarını yapar, garajı ve oyunu sahneye ekler, Mac uygulamasını `Builds/` içine derler. **Son üçü hiç çalıştırılmadı**, hata çıkması beklenir. `u.sh` için [Unity CLI](https://unity.com) ve macOS'un zsh'ı gerekir.
+Sahne, araba ve malzeme dosyaları koddan üretilir. Elle düzeltme, üreten betikte yapılır (`Assets/_Game/Editor/`), yoksa bir sonraki kurulumda kaybolur.
 
-Uygulama derlenince kendi kendine sürüp ekran görüntüsü alan sessiz deneme (o da çalıştırılmadı). Son sözcük `hepsi`, `garaj`, `sur`, `drift` ya da `carp` olabilir:
+Kendi kendine süren sessiz deneme resimleri ve `rapor.txt` dosyasını verilen klasöre bırakır:
 
 ```bash
-Builds/Yanlama.app/Contents/MacOS/Yanlama -otodeneme /tmp/yanlama-deneme hepsi
+tools/dene.sh hepsi /tmp/yanlama-deneme             # ya da garaj, sur, drift, carp
+tools/dene.sh tools/betik/mahalle.txt /tmp/mahalle  # betikle istenen araba, saat, yer ve açı
+```
+
+Betik komutları `Assets/_Game/Scripts/Game/TestBetik.cs` dosyasının başında yazılı, örnekler `tools/betik/` içinde.
+
+Sürüş, ağırlık ve parça hedefleri Unity açmadan ölçülür (yarım dakika):
+
+```bash
+tools/surus.sh              # kısa hâli: tools/surus.sh kisa
 ```
 
 ## Bilinen eksikler
 
-- Devrilebilir eşyaların `Prop` betiği prefab'lara bağlanmadı: sahnede 257 nesnede "missing script" var, devrilen eşya yerine dönmez. Çözümü [#11](https://github.com/OmerYasirOnal/yanlama/issues/11) içinde.
-- `Mahalle.unity` son ışık ayarlarıyla (gün batımı pozlaması, drift alanı asfaltı) yeniden kurulmadı.
-- Simülasyon düzeyi (yardımsız) hiç denenmedi.
-- Dengeli düzeyde fabrika haliyle arabalar, sert el freninden sonra spin atıyor. Modifiyeli olanlar 30 derece civarında 5-6 saniye yanlıyor.
-- Lodos'un kaputu ve Poyraz'ın farı düzeltildi ama düzeltme sonrası görüntüsüne bakılmadı.
-- 8 (devrilebilir eşya, kopan parça) ve 9 (araba) numaralı katmanlar kullanılıyor, Unity'de adları verilmedi.
-- Derleme listesinde hâlâ şablon sahnesi var. `GameScene.Assemble()` bunu düzeltir.
-- `Assets/OutdoorsScene.unity`, `Readme.asset` ve `TutorialInfo` şablondan kaldı, oyun kullanmıyor.
+- Sokakta hareketli araba ve insan yok. Park etmiş arabalar çarpınca kıpırdamaz, ezilmez.
+- Atmaca'nın ön plakası 60 km/sa çarpmada yerinden kopuyor.
+- Araba duvara sıkışınca takip kamerası balkonun altında kalıp görüşü kapatabiliyor.
+- Dışarıdan bakınca sürücü koltuğu boş. Cam filmi tek başına gizlemiyor.
+- Dengeli kalitede, 2560x1440'ta: ikindi cadde turu ortalama 78 kare/sn, en kötü %1 28 ms; gece yanlama alanı 65 kare/sn, 37 ms (hedef 60 ve 25). Bellek 2,5-2,6 GB (hedef 1,8). Ölçülürken bilgisayar yer yer yüklüydü.
+- Oyun kolu sürüşte ve garajda yazıldı, gerçek kolla denenmedi.
+- Kazanç ve fiyatlar hesapla ayarlandı, baştan sona oynanarak denenmedi. Sayılar `Ekonomi.cs` içinde.
 
 ## Modelleri yeniden üretmek
 
@@ -53,6 +62,7 @@ python3.12 -m venv .venv
 | `prep_textures.py`, `albedo.py`, `make_tex.py`, `city_tex.py`, `make_fx.py`, `sky.py` | dokular ve gökyüzü |
 | `prep_models.py` | Poly Haven modelleri |
 | `car_inside.py`, `wheels.py` | arabalar ve jantlar. `car_parts.py` tek başına çalıştırılırsa iç mekânı olmayan arabayı yazar, son çalışan `car_inside.py` olmalı |
+| `car_park.py` | park etmiş sade arabalar, `car_inside.py` çıktısından |
 | `trees.py`, `city.py` | ağaçlar ve mahalle |
 
 Ardından Unity'de `CarPrefab.Build()`, `FxMats.Build()` ve `CityScene.Build()` çalıştırılır. `tools/shots.sh kur` mahalleyi kurup yedi açıdan görüntü alır.

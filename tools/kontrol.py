@@ -12,6 +12,7 @@ for f in files:
         try: json.load(open(f, encoding='utf-8'))
         except Exception as e: hata.append(f'bozuk json: {f}: {e}')
     if f.endswith(('.cs', '.py', '.sh', '.md', '.yml', '.json')) and re.search(r'/Users/[a-z]|C:\\Users\\', open(f, encoding='utf-8').read()) and f != 'tools/kontrol.py': hata.append('kişisel dosya yolu: ' + f)
+    if f.endswith(('.cs', '.py', '.sh', '.md', '.uss')) and re.search(r'^(<{7}|>{7}) ', open(f, encoding='utf-8').read(), re.M): hata.append('birleştirme işareti kalmış: ' + f)
 guid = {}
 for f in files:
     if f.endswith('.meta'):
@@ -23,4 +24,6 @@ h = hashlib.sha256()
 with lzma.open('tools/icerik/city_bld.asset.xz') as i:
     for b in iter(lambda: i.read(1 << 20), b''): h.update(b)
 if h.hexdigest() != open('tools/icerik/city_bld.asset.sha256').read().strip(): hata.append('city_bld.asset.xz özeti tutmuyor')
+for f in AYRI:
+    if os.path.exists(f) and hashlib.sha256(open(f, 'rb').read()).hexdigest() != h.hexdigest(): print('UYARI: bina modeli depodakinden yeni, göndermeden önce: python3 tools/kur.py --paketle')
 print(*hata, sep='\n'); print(f'{len(files)} dosya, {len(guid)} meta, {len(hata)} hata'); sys.exit(bool(hata))

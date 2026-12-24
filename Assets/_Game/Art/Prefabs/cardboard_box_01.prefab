@@ -101,7 +101,7 @@ GameObject:
   - component: {fileID: 3599771857049863177}
   - component: {fileID: 6865286423829002124}
   - component: {fileID: 8929073265950336043}
-  - component: {fileID: 1713019782793368037}
+  - component: {fileID: 8819985363556311953}
   - component: {fileID: 739838690292026177}
   m_Layer: 8
   m_Name: cardboard_box_01
@@ -174,7 +174,7 @@ Rigidbody:
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
---- !u!114 &1713019782793368037
+--- !u!114 &8819985363556311953
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -183,7 +183,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 8240140354824035914}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
+  m_Script: {fileID: 11500000, guid: e4666e70cadb9468baa18946c19ea63e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Yanlama.Prop
 --- !u!205 &739838690292026177

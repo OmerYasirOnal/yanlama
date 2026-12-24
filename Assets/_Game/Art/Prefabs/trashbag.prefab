@@ -11,7 +11,7 @@ GameObject:
   - component: {fileID: 2118909300893807985}
   - component: {fileID: 8713145742172397968}
   - component: {fileID: 4911012890414660028}
-  - component: {fileID: 3365630689871521702}
+  - component: {fileID: 2917072818125699835}
   - component: {fileID: 6531268070106771717}
   m_Layer: 8
   m_Name: trashbag
@@ -84,7 +84,7 @@ Rigidbody:
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
---- !u!114 &3365630689871521702
+--- !u!114 &2917072818125699835
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -93,7 +93,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 4157911544653779086}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
+  m_Script: {fileID: 11500000, guid: e4666e70cadb9468baa18946c19ea63e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Yanlama.Prop
 --- !u!205 &6531268070106771717

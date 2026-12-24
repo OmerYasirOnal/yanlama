@@ -1,0 +1,26 @@
+# Akıcılık: aynı yol, üç kalite, gündüz ve gece. Pencereyi büyütmek için: GEN=2560 YUK=1440
+araba poyraz mod
+sehir
+saat 0
+kamera 0
+yol 13
+bekle 4
+kalite 0
+bekle 1
+olc gunduz_akici 4
+kalite 1
+bekle 1
+olc gunduz_dengeli 4
+kalite 2
+bekle 1
+olc gunduz_eniyi 4
+sehir
+saat 3
+yol 13
+bekle 4
+kalite 1
+bekle 1
+olc gece_dengeli 4
+kamera 3
+bekle 1
+olc gece_koltuk 3

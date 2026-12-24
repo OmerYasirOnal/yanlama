@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!43 &-6112594242682376630
+--- !u!43 &-3137047732015653974
 Mesh:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -196,7 +196,7 @@ Mesh:
     vertexCount: 20
     localAABB:
       m_Center: {x: 0, y: 0.51, z: -0.040118217}
-      m_Extent: {x: 0.8563484, y: 0.29000002, z: 2.2254734}
+      m_Extent: {x: 0.8563484, y: 0.29000002, z: 2.2289734}
   m_Shapes:
     vertices: []
     shapes: []
@@ -275,7 +275,7 @@ Mesh:
       format: 0
       dimension: 0
     m_DataSize: 240
-    _typelessdata: 2775193fae47613edcdc0b402775193f9a99193fdcdc0b40a6395b3f8fc2753e29f7e13fa6395b3fc3f5283f29f7e13fa6395b3f8fc2753e2609f9bfa6395b3f5c8f423f2609f9bf52612f3fb81e853e74ff10c052612f3fa4703d3f74ff10c000a6543fcdcc4c3f4e65c8bf00a6543fcdcc4c3f0000403f277519bfae47613edcdc0b40277519bf9a99193fdcdc0b40a6395bbf8fc2753e29f7e13fa6395bbfc3f5283f29f7e13fa6395bbf8fc2753e2609f9bfa6395bbf5c8f423f2609f9bf52612fbfb81e853e74ff10c052612fbfa4703d3f74ff10c000a654bfcdcc4c3f4e65c8bf00a654bfcdcc4c3f0000403f
+    _typelessdata: 2775193fae47613e34160c402775193f9a99193f34160c40a6395b3f8fc2753ed969e23fa6395b3fc3f5283fd969e23fa6395b3f8fc2753ed67bf9bfa6395b3f5c8f423fd67bf9bf52612f3fb81e853ecc3811c052612f3fa4703d3fcc3811c000a6543fcdcc4c3ffed7c8bf00a6543fcdcc4c3f0000403f277519bfae47613e34160c40277519bf9a99193f34160c40a6395bbf8fc2753ed969e23fa6395bbfc3f5283fd969e23fa6395bbf8fc2753ed67bf9bfa6395bbf5c8f423fd67bf9bf52612fbfb81e853ecc3811c052612fbfa4703d3fcc3811c000a654bfcdcc4c3ffed7c8bf00a654bfcdcc4c3f0000403f
   m_CompressedMesh:
     m_Vertices:
       m_NumItems: 0
@@ -330,7 +330,7 @@ Mesh:
     m_UVInfo: 0
   m_LocalAABB:
     m_Center: {x: 0, y: 0.51, z: -0.040118217}
-    m_Extent: {x: 0.8563484, y: 0.29000002, z: 2.2254734}
+    m_Extent: {x: 0.8563484, y: 0.29000002, z: 2.2289734}
   m_MeshUsageFlags: 0
   m_CookingOptions: 30
   m_BakedConvexCollisionMesh: 
