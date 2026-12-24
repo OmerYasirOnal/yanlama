@@ -1,6 +1,6 @@
 # Kaldığımız yer (24 Aralık 2026)
 
-Oyun 24 Aralık sabahı ilk kez hatasız çalıştı: garaj, sürüş, üç araba, hasar, kayıt ve dört ayrı saat uçtan uca deneniyor. Sıradaki hedef v0.1, ilk oynanabilir sürüm.
+Oyun uçtan uca oynanıyor: garaj, sürüş, para, parça alma, hasar, tamir ve kayıt. Fizik `tools/surus.sh` tablosundaki bütün hedefleri geçiyor. Sıradaki hedef v0.1, indirilebilir ilk sürüm.
 
 ## Dallar
 
@@ -30,16 +30,23 @@ tools/dene.sh tools/betik/mahalle.txt /tmp/mahalle  # betikle istenen araba, saa
 
 Betik komutları `Assets/_Game/Scripts/Game/TestBetik.cs` dosyasının başında yazılı, örnekler `tools/betik/` içinde.
 
+Sürüş, ağırlık ve parça hedefleri Unity açmadan ölçülür (yarım dakika):
+
+```bash
+tools/surus.sh              # kısa hâli: tools/surus.sh kisa
+```
+
 ## Bilinen eksikler
 
-- Dengeli düzeyde yön ve gaz tuşu basılı tutulunca bütün arabalar 1,5 ile 2,5 saniyede spin atıyor: klavyeyle yanlama tutulamıyor.
-- Gelişmiş parçalar bazı ölçülerde arabayı kötüleştiriyor (kaydıran arabada vites gidip geliyor, güçlü frende ABS geç bırakıyor).
-- Boşaltma valfi, geri tepme ve egzoz alevi hiç tetiklenmiyor.
-- Çarpınca sac katlanmıyor, yırtılmış gibi duruyor.
-- İç mekân gündüz fazla karanlık, güneşlik görüşü kapatıyor.
-- Öğle ışığı donuk, gün batımı soğuk. Sokaklar boş, bütün vitrinler aynı.
-- 2560x1440'ta Dengeli kalitede sürüş ortalaması saniyede 48 kare (Apple M4 Pro). Hedef 60.
-- Garaj kamerası arabayı arkadan ve panelin altında gösteriyor.
+- Drift alanı boş ve kahverengi, gece karanlık.
+- Kaldırım kenarında park edecek 60 yer hazır, araba modeli yok. Sokakta hareketli araba ve insan da yok.
+- Lastik izi alçak açıdan mavi beyaz parlıyor, egzoz alevi çok silik.
+- 90 km/sa üstü çarpmada ön tekerler burundan taşıyor.
+- Dışarıdan bakınca sürücü koltuğu boş.
+- Takip kamerası binanın içine girebiliyor.
+- Dengeli kalitede, 2560x1440'ta ortalama 69 kare/sn, en kötü %1 34 ms (hedef 25). Şehirde 1841 MB bellek (hedef 1800). Makine yüklüyken ölçüldü, boşken yeniden ölçülecek.
+- Garaj oyun koluyla kullanılamıyor. Sürüş kolla yazıldı, gerçek kolla denenmedi.
+- Kazanç ve fiyatlar hesapla ayarlandı, baştan sona oynanarak denenmedi. Sayılar `Ekonomi.cs` içinde.
 
 ## Modelleri yeniden üretmek
 
