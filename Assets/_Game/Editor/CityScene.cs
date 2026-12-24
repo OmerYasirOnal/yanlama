@@ -201,7 +201,7 @@ namespace Yanlama.EditorTools
         }
 
         /// Yanlama alanının köşe direğindeki projektör: beyaz, geniş, ortaya bakar.
-        static Light Projektor(H p, Transform ust, bool golge)
+        static Light Projektor(H p, Transform ust)
         {
             var g = new GameObject("projektor");
             g.transform.SetParent(ust);
@@ -216,11 +216,8 @@ namespace Yanlama.EditorTools
             li.intensity = 60000;
             li.range = 85;
             li.color = new Color(1, .97f, .90f);
-            li.shadows = golge ? LightShadows.Soft : LightShadows.None;
-            h.SetShadowResolutionOverride(false);
-            h.SetShadowResolutionLevel(1);
+            li.shadows = LightShadows.None; // gölgeli hâli resimde ayırt edilmedi
             h.fadeDistance = 220;
-            h.shadowFadeDistance = 90;
             h.volumetricDimmer = .35f;
             h.shapeRadius = .25f;
             li.enabled = false;
@@ -510,7 +507,7 @@ namespace Yanlama.EditorTools
 
             if (j.projeler != null)
                 for (int i = 0; i < j.projeler.Length; i++)
-                    ls.Add(Projektor(j.projeler[i], lr.transform, i % 2 == 0));
+                    ls.Add(Projektor(j.projeler[i], lr.transform));
             env.lamps = ls.ToArray();
             Isik(env);
             Vector3 V3(V v) => new(v.x, v.y, v.z);
