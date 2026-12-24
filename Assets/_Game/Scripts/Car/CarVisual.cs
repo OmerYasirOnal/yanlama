@@ -347,11 +347,10 @@ namespace Yanlama
 
             brakeL[0].enabled = brk || night;
             brakeL[0].intensity = brk ? 60 : 8;
-            float gn = night ? 60 : 900;
             foreach (var kv in inst)
                 if (kv.Key.StartsWith("gauge"))
-                    kv.Value.SetColor("_EmissiveColor", new Color(1, .93f, .82f) * (night ? 14 : 500));
-            Em(Mat("radio"), Color.white, night ? 45 : 700);
+                    kv.Value.SetColor("_EmissiveColor", new Color(1, .93f, .82f) * (night ? 14 : 160));
+            Em(Mat("radio"), Color.white, night ? 20 : 200);
         }
 
         bool clr;
