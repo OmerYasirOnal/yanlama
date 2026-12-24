@@ -16,6 +16,9 @@ namespace Yanlama
         float shake;
         Vector3 vel;
         float fov = 60, lat, lon, lookYaw, bakisHizi;
+        /// Tampon kamerasının kaputa çıkma payı, 0-1.
+        float kalkis;
+        readonly KameraKolu kol = new();
         readonly GarajKamera garaj = new();
         readonly Yansima yansima = new();
         float dYaw;
@@ -119,9 +122,7 @@ namespace Yanlama
                     var q = Quaternion.Euler(7 + pitch, dYaw + yaw + back, 0);
                     var piv = t.position + Vector3.up * h * .78f;
                     d += Mathf.Clamp(lon * .45f, -.35f, .6f) + sp * .008f;
-                    var dir = -(q * Vector3.forward);
-                    float dd = Physics.SphereCast(piv, .22f, dir, out var hit, d, 1) ? Mathf.Max(1.4f, hit.distance) : d;
-                    var pos = piv + dir * dd + Vector3.up * .35f;
+                    var pos = kol.Yer(piv + Vector3.up * .35f, q, d, dt, snap);
                     cam.transform.SetPositionAndRotation(pos + sh, Quaternion.LookRotation(piv + q * Vector3.forward * 3 - pos) * Quaternion.Euler(0, 0, -lat * 1.2f));
                     fov = Mathf.Lerp(fov, 54 + Mathf.Min(22, sp * .55f), 1 - Mathf.Exp(-dt * 4));
                     snap = false;
@@ -137,7 +138,18 @@ namespace Yanlama
                 }
                 else
                 {
-                    var p = mode == 2 ? new Vector3(0, vis.roof - .19f, .62f) : new Vector3(0, .52f, vis.length * .5f + .05f);
+                    Vector3 kaput = new(0, vis.roof - .19f, .62f), p = kaput;
+                    if (mode == 4)
+                    {
+                        // burun duvara yaklaşınca tampon kamerası kaputa çıkar, yoksa duvarın içinde kalır
+                        float burun = vis.length * .5f + .05f, uzak = .9f + sp * .12f;
+                        float bos = KameraKolu.OnBosluk(t.TransformPoint(new Vector3(0, .6f, 0)), t.forward, burun, uzak);
+                        float cik = Mathf.InverseLerp(uzak, .35f, bos);
+                        kalkis = snap ? cik : Mathf.Lerp(kalkis, cik, 1 - Mathf.Exp(-dt * (cik > kalkis ? 14 : 3)));
+                        p = Vector3.Lerp(new Vector3(0, .52f, burun), kaput, Mathf.SmoothStep(0, 1, kalkis));
+                    }
+
+                    snap = false;
                     if (back > 0)
                         p = new Vector3(0, vis.roof + .1f, -vis.length * .5f - .3f);
                     cam.transform.SetPositionAndRotation(t.TransformPoint(p) + sh * .6f + Vector3.up * (Mathf.PerlinNoise(Time.time * 21, 5) - .5f) * rumble * 2, t.rotation * Quaternion.Euler(3 + pitch, yaw + back, 0));
