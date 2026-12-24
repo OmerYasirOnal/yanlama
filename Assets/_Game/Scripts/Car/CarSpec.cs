@@ -12,9 +12,9 @@ namespace Yanlama
         public float tyreW, rimR, baseLock;
         public static readonly CarSpec[] All =
         {
-            new() {id = "atmaca", title = "Atmaca 1.6", desc = "80'lerin köşeli sedanı. Hafif, arkadan itiş, modifiyenin alfabesi.", mass = 1035, frontW = .54f, cgH = .53f, idle = 850, redline = 6200, inertia = .13f, finalD = 4.10f, shift = .34f, cda = .78f, maxSteer = 36, brake = 1500, springF = 21000, springR = 19000, arbF = 7500, arbR = 2800, tyreMu = .90f, spool = 2700, tyreW = .175f, rimR = .165f, baseLock = .04f, rpm = new float[]{500, 1000, 2000, 3000, 3600, 4500, 5500, 6200, 7000, 8000}, tq = new float[]{60, 88, 114, 127, 131, 127, 114, 98, 74, 30}, gears = new[]{3.67f, 2.10f, 1.36f, 1.00f, .86f}},
-            new() {id = "poyraz", title = "Poyraz 200T", desc = "90'ların turbo kupesi. Hafif burun, kilitli diferansiyel, tam drift arabası.", mass = 1255, frontW = .53f, cgH = .48f, idle = 900, redline = 7400, inertia = .15f, natBoost = .70f, turbo = true, finalD = 4.08f, shift = .27f, cda = .66f, maxSteer = 40, brake = 2300, springF = 27000, springR = 25000, arbF = 11000, arbR = 5500, tyreMu = .98f, spool = 3000, tyreW = .215f, rimR = .205f, baseLock = .32f, rpm = new float[]{500, 1000, 2000, 3000, 4000, 5000, 6000, 7000, 7600, 8600}, tq = new float[]{80, 118, 146, 164, 176, 180, 174, 156, 136, 60}, gears = new[]{3.32f, 1.90f, 1.31f, 1.00f, .76f}},
-            new() {id = "lodos", title = "Lodos 2.8i", desc = "Uzun burunlu altı silindirli sedan. Ağır ama torku her devirde hazır.", mass = 1435, frontW = .51f, cgH = .52f, idle = 750, redline = 6500, inertia = .21f, finalD = 3.38f, shift = .30f, cda = .68f, maxSteer = 41, brake = 2700, springF = 29000, springR = 28000, arbF = 10000, arbR = 4500, tyreMu = .98f, spool = 2900, tyreW = .225f, rimR = .215f, baseLock = .20f, rpm = new float[]{500, 1000, 2000, 3000, 3950, 5000, 6000, 6500, 7200, 8000}, tq = new float[]{130, 185, 232, 262, 280, 268, 240, 212, 160, 60}, gears = new[]{4.21f, 2.49f, 1.66f, 1.24f, 1.00f}}
+            new() {id = "atmaca", title = "Atmaca 1.6", desc = "80'lerin köşeli sedanı. Hafif, arkadan itiş, modifiyenin alfabesi.", mass = 985, frontW = .54f, cgH = .53f, idle = 850, redline = 6200, inertia = .13f, finalD = 4.10f, shift = .34f, cda = .78f, maxSteer = 36, brake = 1500, springF = 21000, springR = 19000, arbF = 7500, arbR = 2800, tyreMu = .90f, spool = 2700, tyreW = .175f, rimR = .165f, baseLock = .04f, rpm = new float[]{500, 1000, 2000, 3000, 3600, 4500, 5500, 6200, 7000, 8000}, tq = new float[]{60, 88, 114, 127, 131, 127, 114, 98, 74, 30}, gears = new[]{3.67f, 2.10f, 1.36f, 1.00f, .86f}},
+            new() {id = "poyraz", title = "Poyraz 200T", desc = "90'ların turbo kupesi. Hafif burun, kilitli diferansiyel, tam drift arabası.", mass = 1255, frontW = .55f, cgH = .48f, idle = 900, redline = 7400, inertia = .15f, natBoost = .70f, turbo = true, finalD = 4.08f, shift = .27f, cda = .66f, maxSteer = 40, brake = 2300, springF = 27000, springR = 25000, arbF = 11000, arbR = 5500, tyreMu = .98f, spool = 3000, tyreW = .215f, rimR = .205f, baseLock = .32f, rpm = new float[]{500, 1000, 2000, 3000, 4000, 5000, 6000, 7000, 7600, 8600}, tq = new float[]{80, 118, 146, 164, 176, 180, 174, 156, 136, 60}, gears = new[]{3.32f, 1.90f, 1.31f, 1.00f, .76f}},
+            new() {id = "lodos", title = "Lodos 2.8i", desc = "Uzun burunlu altı silindirli sedan. Ağır ama torku her devirde hazır.", mass = 1400, frontW = .51f, cgH = .52f, idle = 750, redline = 6500, inertia = .21f, finalD = 3.38f, shift = .30f, cda = .68f, maxSteer = 41, brake = 2700, springF = 29000, springR = 28000, arbF = 10000, arbR = 4500, tyreMu = .98f, spool = 2900, tyreW = .225f, rimR = .215f, baseLock = .20f, rpm = new float[]{500, 1000, 2000, 3000, 3950, 5000, 6000, 6500, 7200, 8000}, tq = new float[]{130, 185, 232, 262, 280, 268, 240, 212, 160, 60}, gears = new[]{4.21f, 2.49f, 1.66f, 1.24f, 1.00f}}
         };
         public static CarSpec Get(string id)
         {
@@ -29,7 +29,10 @@ namespace Yanlama
     public class Live
     {
         public CarSpec s;
-        public float mass, frontW, cgH, redline, limiter, idle, inertia, tqMul, boostMax, spoolRpm, lag, shift, final, lockA, lockD, preload, brakeF, brakeR, handbrake, maxSteer, muF, muR, tyreWF, tyreWR, dfF, dfR, cda, clutch, arbF, arbR, camF, camR, toe, pF, pR, hF, hR;
+        /// mass: takılı parçalar ve sürücüyle. yukF, yukR: yayların ayarlandığı fabrika yükü, bir teker (N).
+        public float mass, frontW, cgH, yukF, yukR;
+        public Vector3 atalet;
+        public float redline, limiter, idle, inertia, tqMul, boostMax, spoolRpm, lag, shift, final, lockA, lockD, preload, brakeF, brakeR, handbrake, maxSteer, muF, muR, tyreWF, tyreWR, dfF, dfR, cda, clutch, arbF, arbR, camF, camR, toe, pF, pR, hF, hR;
         public float[] gears;
         public float kF, kR, bumpF, bumpR, rebF, rebR, peak;
         public bool turbo;
@@ -39,9 +42,10 @@ namespace Yanlama
             var l = new Live{s = s};
             int U(int i) => c.up[i];
             float T(int i) => c.Unlocked(i) ? c.tune[i] : i == Tn.Final ? s.finalD : i == Tn.LockA ? s.baseLock : i == Tn.LockD ? s.baseLock * .5f : Tn.Defs[i].def;
-            l.mass = s.mass * new[]{1, .955f, .915f, .86f}[U(Up.Weight)] + (c.cage ? 28 : 0) + (U(Up.Turbo) > 0 && !s.turbo ? 18 : 0);
-            l.frontW = s.frontW;
-            l.cgH = s.cgH + (T(Tn.HF) + T(Tn.HR)) * .5f;
+            (l.mass, l.frontW, l.cgH, l.atalet) = Agirlik.Topla(s, c, true);
+            var fab = Agirlik.Fabrika(s);
+            l.yukF = fab.kg * 9.81f * fab.on * .5f;
+            l.yukR = fab.kg * 9.81f * (1 - fab.on) * .5f;
             l.idle = s.idle;
             l.redline = s.redline + new[]{0, 250, 600, 1100}[U(Up.Engine)];
             l.limiter = l.redline + 150;
@@ -81,8 +85,8 @@ namespace Yanlama
             l.pR = T(Tn.PR);
             l.muF = mu * Pg(l.pF);
             l.muR = mu * Pg(l.pR);
-            l.tyreWF = s.tyreW + U(Up.Tyres) * .010f;
-            l.tyreWR = s.tyreW + U(Up.Tyres) * .018f;
+            l.tyreWF = Agirlik.LastikEni(s, c, true);
+            l.tyreWR = Agirlik.LastikEni(s, c, false);
             l.peak = 1 - .05f * U(Up.Tyres);
             l.dfF = c.lip ? .10f : 0;
             l.dfR = (c.rear == 2 ? .34f : c.rear == 1 ? .09f : 0) + (c.diffuser ? .06f : 0);
@@ -92,7 +96,8 @@ namespace Yanlama
             float sb = new[]{1, 1.3f, 1.55f, 1.8f}[U(Up.Susp)];
             l.kF = s.springF * sb * T(Tn.SF);
             l.kR = s.springR * sb * T(Tn.SR);
-            float cF = 2 * Mathf.Sqrt(l.kF * l.mass * l.frontW * .5f), cR = 2 * Mathf.Sqrt(l.kR * l.mass * (1 - l.frontW) * .5f), z = new[]{.26f, .32f, .37f, .41f}[U(Up.Susp)];
+            // amortisör fabrika yüküne göre ayarlıdır, parça takınca kendiliğinden değişmez
+            float cF = 2 * Mathf.Sqrt(l.kF * l.yukF / 9.81f), cR = 2 * Mathf.Sqrt(l.kR * l.yukR / 9.81f), z = new[]{.26f, .32f, .37f, .41f}[U(Up.Susp)];
             l.bumpF = cF * z * .75f * T(Tn.Bump);
             l.bumpR = cR * z * .75f * T(Tn.Bump);
             l.rebF = cF * z * 1.35f * T(Tn.Reb);

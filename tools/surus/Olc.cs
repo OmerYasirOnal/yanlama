@@ -140,6 +140,34 @@ static class Olc
         return r;
     }
 
+    /// Yokuşta 10 saniye yön ve gaz basılı, dört ayrı yöne giriş: 2. saniyeden sonraki en büyük açı (yarım saniyelik ortalama). Spin olursa 99.
+    static float YokusTut(CarSave s, bool elle, float egim)
+    {
+        float tepe = 0;
+        for (int yon = 0; yon < 4; yon++)
+        {
+            Physics.Yukseklik = null;
+            Kur(s, 1, elle ? 50 : 30, 2);
+            float ex = egim * MathF.Sin(yon * MathF.PI / 2), ez = egim * MathF.Cos(yon * MathF.PI / 2), pay = 0, orta = 0;
+            Physics.Yukseklik = (x, z) => (ex * x + ez * z) * pay;
+            Sur(10, t =>
+            {
+                pay = MathF.Min(1, t * 2);
+                Tus(elle && t < .45f ? 0 : 1, 0, 1, elle && t < .45f);
+            }, t =>
+            {
+                if (Spin)
+                    tepe = 99;
+                orta += (Aci() - orta) * DT / .5f;
+                if (t > 2)
+                    tepe = MathF.Max(tepe, orta);
+            });
+        }
+
+        Physics.Yukseklik = null;
+        return tepe;
+    }
+
     /// Sağa yanlarken yön tuşu ters çevrilir: karşı yanda -25 dereceye oturma süresi (Kolay'da -12). Spin olursa -1, hiç oturmazsa 9
     /// (Kolay'da güçsüz araba kaymadan dönebilir, bu hata sayılmaz).
     static (float sure, float tepe) Gecis(CarSave s, int duzey, float bekle)
@@ -180,7 +208,8 @@ static class Olc
         return a;
     }
 
-    static float HizTut(float kmh) => Mathf.Clamp((kmh - Hiz) * .06f + .05f, 0, .5f);
+    /// Hızı tutacak kadar gaz. Üst sınır düşük: viraj ölçüsü tutunmayı ölçer, güçle kıç koparmayı değil.
+    static float HizTut(float kmh) => Mathf.Clamp((kmh - Hiz) * .06f + .05f, 0, .12f);
 
     /// Hızını koruyan arabada, verilen yön girdisiyle 1-2,2 saniye arasında ortalama yanal ivme (g).
     static float Yanal(CarSave s, int duzey, float kmh, float yon)
@@ -307,6 +336,12 @@ static class Olc
                     Satir(r.All(x => x.t.kesici <= 15), "   kesicide geçen süre, en çok %15", string.Join("  ", r.Select(x => $"{x.ad} %{x.t.kesici:F0}")));
             }
 
+        foreach (float e in new[]{.02f, .05f})
+        {
+            var r = Alti().Select(a => (a.ad, g: YokusTut(a.s, false, e), el: YokusTut(a.s, true, e))).ToList();
+            Satir(r.All(q => q.g <= 45 && q.el <= 45), $"%{e * 100:F0} yokuşta 10 sn tutma, açı en çok 45°", string.Join("  ", r.Select(q => $"{q.ad} {q.g:F0}/{q.el:F0}°")));
+        }
+
         foreach (int d in new[]{0, 1})
         {
             float[] bekle = {1.2f, 1.55f, 2, 2.6f, 3.5f};
@@ -340,6 +375,7 @@ static class Olc
         Satir(y[0].y is > (4) and < 6.5f, "gövde yatması, fabrika Atmaca 4-6,5°", string.Join("  ", y.Select(q => $"{q.ad} {q.y:F1}°")));
 
         Ayarlar();
+        Agirliklar();
         if (!kisa)
             Parcalar();
         Console.WriteLine(kalan == 0 ? "\nbütün hedefler tamam" : $"\n{kalan} hedef kaldı");
@@ -410,7 +446,7 @@ static class Olc
                     if (y.fren > once.fren + .5f)
                         kotu.Add($"{n} fren {once.fren:F1}>{y.fren:F1}");
                     if (y.viraj < once.viraj - .02f)
-                        kotu.Add($"{n} viraj {once.viraj:F2}>{y.viraj:F2}");
+                        kotu.Add($"{n} viraj {once.viraj:F3}>{y.viraj:F3}");
                     once = y;
                 }
             }
@@ -424,6 +460,93 @@ static class Olc
         }
 
         Satir(kotu.Count == 0, "hiçbir parça hiçbir ölçüyü kötüleştirmez", kotu.Count == 0 ? "90 kademe" : $"{kotu.Count} kötüleşme: {string.Join(", ", kotu)}");
+    }
+
+    /// Her parçanın kilosu, ön dingil payına ve viraja etkisi. Kiloyu değiştiren parça sökülünce eski hâline döner.
+    static void Agirliklar()
+    {
+        string[] ad = {"motor", "turbo", "egzoz", "şanzıman", "diferansiyel", "süspansiyon", "fren", "lastik", "hafifletme", "direksiyon"};
+        bool tamam = true;
+        Console.WriteLine();
+        foreach (var id in Arabalar)
+        {
+            var spec = CarSpec.Get(id);
+            var f = Agirlik.Topla(spec, Fabrika(id), false);
+            var fs = Agirlik.Topla(spec, Fabrika(id), true);
+            tamam &= MathF.Abs(f.kg - spec.mass) < .01f && MathF.Abs(fs.kg - f.kg - 75) < .01f;
+            Console.WriteLine($"       {id} fabrika {f.kg:F0} kg, ön %{f.on * 100:F1}; sürücüyle {fs.kg:F0} kg, ön %{fs.on * 100:F1}");
+            for (int p = 0; p < Up.N; p++)
+            {
+                var satir = new List<string>();
+                for (int k = 1; k <= 3; k++)
+                {
+                    var s = Fabrika(id);
+                    float fark = Agirlik.Fark(spec, s, p, k);
+                    s.up[p] = k;
+                    var y = Agirlik.Topla(spec, s, false);
+                    tamam &= MathF.Abs(y.kg - f.kg - fark) < .05f;
+                    s.up[p] = 0;
+                    tamam &= MathF.Abs(Agirlik.Topla(spec, s, false).kg - f.kg) < .01f;
+                    satir.Add($"{y.kg - f.kg,6:+0.0;-0.0;0} kg ön {(y.on - f.on) * 100,5:+0.0;-0.0;0.0}");
+                }
+
+                Console.WriteLine($"         {ad[p],-13} {string.Join("  |  ", satir)}");
+            }
+
+            var m = Agirlik.Topla(spec, Mod(id), false);
+            Console.WriteLine($"         deneme arabası {m.kg:F0} kg, ön %{m.on * 100:F1}");
+        }
+
+        Satir(tamam, "parça kilosu takınca gelir, sökünce gider", "3 araba, 90 kademe");
+
+        foreach (var id in Arabalar)
+        {
+            float bos = OnKayma(id, 0, 0), onde = OnKayma(id, 60, 0);
+            float gaz = KopmaGazi(id, 0, 0), hafif = KopmaGazi(id, 0, -60);
+            Satir(onde > bos + .02f, $"{id}: öne 60 kg önden kaydırır", $"yarım tutunmada ön eksi arka kayma {bos:F2}° > {onde:F2}°");
+            Satir(gaz > 1 || hafif < gaz, $"{id}: arkadan 60 kg eksilince kıç kolay kopar", gaz > 1 ? "bu güçle kopmuyor" : $"koparan gaz %{gaz * 100:F0} > %{hafif * 100:F0}");
+        }
+    }
+
+    /// 60 km/sa'te hafif dönüşte ön lastiğin arkadan ne kadar fazla kaydığı, 1 g başına derece.
+    static float OnKayma(string id, float on, float arka)
+    {
+        Kur(Fabrika(id), 2, 60, 3);
+        Ekle(on, arka);
+        float fark = 0, g = 0;
+        Sur(3, t => { c.inThr = HizTut(60); c.inSteer = .10f; }, t =>
+        {
+            if (t < 2)
+                return;
+            fark += MathF.Abs(c.W[0].sy + c.W[1].sy) - MathF.Abs(c.W[2].sy + c.W[3].sy);
+            g += MathF.Abs(c.latG);
+        });
+        return fark * .5f / g * Mathf.Rad2Deg;
+    }
+
+    /// Yarım yön tuşuyla 2. viteste kıçı koparan en az gaz (0-1), kopmuyorsa 9.
+    static float KopmaGazi(string id, float on, float arka)
+    {
+        for (float gaz = .3f; gaz <= 1; gaz += .01f)
+        {
+            Kur(Fabrika(id), 2, 45, 2);
+            Ekle(on, arka);
+            float a = 0;
+            Sur(2.5f, t => { c.inThr = t < .5f ? .15f : gaz; c.inSteer = .5f; }, t => a = MathF.Max(a, MathF.Abs(Aci())));
+            if (a > 20)
+                return gaz;
+        }
+
+        return 9;
+    }
+
+    /// Kurulu arabanın bir dingiline kilo ekler (yalnız ölçüm için).
+    static void Ekle(float on, float arka)
+    {
+        var o = Olcu(c.live.s.id);
+        float kg = c.rb.mass, z = c.rb.centerOfMass.z, yeni = kg + on + arka;
+        c.rb.mass = yeni;
+        c.rb.centerOfMass = new Vector3(0, c.rb.centerOfMass.y, (kg * z + on * o.on + arka * o.arka) / yeni);
     }
 
     static void Yaz(string ad, Duz d)
@@ -446,17 +569,19 @@ static class Olc
         return s;
     }
 
-    /// surus.sh iz poyraz+ 1 tut|gaz|gecis|birak|duz|viraj
+    /// surus.sh iz poyraz+ 1 tut|gaz|yokus|gecis|birak|duz|viraj
     static void Iz(string[] a)
     {
         var s = Sec(a[1]);
         int d = int.Parse(a[2]);
         float son = 0;
         string ne = a[3];
-        Kur(s, d, ne == "duz" ? 0 : ne == "gaz" ? 30 : ne == "viraj" ? 60 : 52, ne == "duz" ? 1 : ne == "viraj" ? 3 : 2);
-        Sur(ne == "duz" ? 12 : 6, t =>
+        Kur(s, d, ne == "duz" ? 0 : ne is "gaz" or "yokus" ? 30 : ne == "viraj" ? 60 : 52, ne == "duz" ? 1 : ne == "viraj" ? 3 : 2);
+        if (ne == "yokus")
+            Physics.Yukseklik = (x, z) => .05f * z;
+        Sur(ne is "duz" or "yokus" ? 12 : 6, t =>
         {
-            bool el = ne is not ("gaz" or "duz" or "viraj") && t < .45f;
+            bool el = ne is not ("gaz" or "yokus" or "duz" or "viraj") && t < .45f;
             float yon = ne == "duz" || ne == "birak" && t > .45f ? 0 : ne == "gecis" && t > 2.5f ? -1 : 1;
             Tus(el ? 0 : 1, 0, yon, el);
             if (ne == "viraj")

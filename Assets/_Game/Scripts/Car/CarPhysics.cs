@@ -68,13 +68,14 @@ namespace Yanlama
         /// Elin tekeri döndürme hızı, derece/sn (direksiyonda yaklaşık 1400: ustanın savurduğu hız).
         const float ElHizi = 110;
         /// Yanlamada el: açı farkına, savrulma hızına ve savrulmayı önceden görmeye verdiği karşılık.
-        const float ElFark = .5f, ElSonum = .11f, ElOngoru = .12f;
+        const float ElFark = .5f, ElSonum = .115f, ElOngoru = .12f;
         /// Tam tuşun istediği yanlama açısı. Araba bunun 5-10 derece altında oturur.
         const float YanAci = 43, YanAciKolay = 34;
         /// Hızlı giderken tam tuşun istediği lastik kayması, tutunma tepesine oranı.
         const float HizliPay = .55f;
         const int SUB = 4;
-        const float IW = 1.15f, MU = 34;
+        const float MU = 34;
+        float iwF, iwR;
         public void Setup(CarSpec s, CarSave c, Realism r, float axF, float axR, float tyreR, float track)
         {
             rb = GetComponent<Rigidbody>();
@@ -90,7 +91,9 @@ namespace Yanlama
             float wb = axF - axR;
             rb.mass = live.mass;
             rb.centerOfMass = new Vector3(0, live.cgH, axR + wb * live.frontW);
-            rb.inertiaTensor = new Vector3(1.32f, 1.50f, .34f) * live.mass;
+            rb.inertiaTensor = live.atalet;
+            iwF = Agirlik.TekerAtaleti(s, c, true, tyreR);
+            iwR = Agirlik.TekerAtaleti(s, c, false, tyreR);
             rb.inertiaTensorRotation = Quaternion.identity;
             rb.linearDamping = 0;
             rb.angularDamping = .02f;
@@ -277,7 +280,9 @@ namespace Yanlama
 
                 // yanlama: tuş istenen açıdır; el freniyle kazanılan fazladan açı yavaşça geri alınır
                 float hedef = yon * Mathf.Min((real.level == 0 ? YanAciKolay : YanAci) + derin, max);
-                float fark = (hedef - aci) * ElFark - savrulma * ElSonum;
+                // el yavaş savrulmayı serbest bırakır, hızlısını tam keser
+                float sonum = ElSonum * Mathf.Lerp(.6f, 1, Mathf.Abs(savrulma) / 60);
+                float fark = (hedef - aci) * ElFark - savrulma * sonum;
                 float yanlama = onde + Mathf.Clamp(fark, -tepeAci * 1.3f, tepeAci * 1.1f * Mathf.Abs(yon) + tepeAci * .3f);
                 if (yon < 0 || yon == 0 && aci < 0)
                     yanlama = onde + Mathf.Clamp(fark, -tepeAci * 1.1f * Mathf.Abs(yon) - tepeAci * .3f, tepeAci * 1.3f);
@@ -591,7 +596,7 @@ namespace Yanlama
             {
                 var w = W[i];
                 bool f = w.front;
-                float k = f ? live.kF : live.kR, ys = StaticY(w), ax = live.mass * 9.81f * (f ? live.frontW : 1 - live.frontW) * .5f;
+                float k = f ? live.kF : live.kR, ys = StaticY(w), ax = f ? live.yukF : live.yukR;
                 float spring = Mathf.Max(0, ax + k * (w.y - ys));
                 float stop = tyreR + .072f;
                 if (w.y > stop)
@@ -650,7 +655,8 @@ namespace Yanlama
             w.sx = (w.sx + h * vs / .22f) / (1 + h * avx / .22f);
             w.sx = Mathf.Clamp(w.sx, -6, 6);
             w.sy = Mathf.Clamp(w.sy, -5, 5);
-            float fz0 = live.mass * 9.81f * .25f, ld = w.fz / fz0;
+            // lastik fabrika yüküne göre seçilmiştir: hafif araba ve geniş lastik biraz daha iyi tutunur
+            float en = (w.front ? live.tyreWF : live.tyreWR) / live.s.tyreW, fz0 = (live.yukF + live.yukR) * .5f * en, ld = w.fz / fz0;
             float mu = (w.front ? live.muF : live.muR) * real.grip * w.muSurf * Mathf.Clamp(1.07f - .085f * ld, .72f, 1.08f);
             if (real.tyreHeat)
                 mu *= w.temp < 80 ? Mathf.Lerp(.90f, 1.02f, w.temp / 80) : Mathf.Lerp(1.02f, .80f, (w.temp - 95) / 90);
@@ -730,7 +736,7 @@ namespace Yanlama
             float tc = 0;
             if (cl > 0)
             {
-                float id = 2 * IW / (ratio * ratio), slip = we - wg;
+                float id = 2 * iwR / (ratio * ratio), slip = we - wg;
                 float sync = slip / h * (live.inertia * id / (live.inertia + id));
                 tc = Mathf.Clamp(sync * .9f, -live.clutch * cl, live.clutch * cl);
             }
@@ -747,7 +753,7 @@ namespace Yanlama
             if (engineOn && !real.stall && we < live.idle * .6f / 9.55f)
                 we = live.idle * .6f / 9.55f;
             float axle = tc * ratio * .92f; // diferansiyel
-            float dif = W[2].omega - W[3].omega, need = dif * IW * .5f / h, cap = live.preload + Mathf.Abs(axle) * (tc >= 0 ? live.lockA : live.lockD) * .9f;
+            float dif = W[2].omega - W[3].omega, need = dif * iwR * .5f / h, cap = live.preload + Mathf.Abs(axle) * (tc >= 0 ? live.lockA : live.lockD) * .9f;
             if (Mathf.Max(live.lockA, .001f) > .985f && live.preload > 1000)
                 cap = 1e6f;
             float lk = Mathf.Clamp(need, -cap, cap);
@@ -779,8 +785,9 @@ namespace Yanlama
                     b += inHand * live.handbrake;
                 float rr = w.fz * tyreR * (.013f + .05f * w.rough) + 1.5f;
                 b += rr;
-                w.omega += (dr - w.fx * tyreR) / IW * h;
-                float bd = b / IW * h;
+                float iw = w.front ? iwF : iwR;
+                w.omega += (dr - w.fx * tyreR) / iw * h;
+                float bd = b / iw * h;
                 w.locked = Mathf.Abs(w.omega) <= bd;
                 w.omega = w.locked ? 0 : w.omega - Mathf.Sign(w.omega) * bd;
             }

@@ -13,7 +13,7 @@ R=()
 for f in $NET[1]/System*.dll $NET[1]/{mscorlib,netstandard}.dll; do [[ $f == *Native* ]] || R+=(-r:$f); done
 K=$P/Assets/_Game/Scripts
 $U/NetCoreRuntime/dotnet $U/DotNetSdkRoslyn/csc.dll -nologo -noconfig -nostdlib -langversion:latest -o+ $R -out:$T/surus.dll \
-  $P/tools/surus/*.cs $K/Car/{CarPhysics,CarSpec,Parcalar}.cs $K/Game/TusEgrisi.cs | grep error
+  $P/tools/surus/*.cs $K/Car/{CarPhysics,CarSpec,Agirlik,Parcalar}.cs $K/Game/TusEgrisi.cs | grep error
 [[ -f $T/surus.dll ]] || exit 1
 echo "{\"runtimeOptions\":{\"configProperties\":{\"System.Globalization.Invariant\":false},\"framework\":{\"name\":\"Microsoft.NETCore.App\",\"version\":\"$SURUM\"}}}" > $T/surus.runtimeconfig.json
 $U/NetCoreRuntime/dotnet $T/surus.dll $@
