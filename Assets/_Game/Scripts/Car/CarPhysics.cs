@@ -63,6 +63,7 @@ namespace Yanlama
         bool reverseArm;
         static readonly float[] Ang = {-58, -30, 0, 30, 58};
         float kesiciT, dusmeT, elT;
+        float yanT; // yanlama istendi ya da sürüyor: Kolay'ın yol yardımlarının kapalı kalacağı süre
         float kayma, derin, kaymaHizi, tepeAci;
         Vector3 gidis;
         /// Elin tekeri döndürme hızı, derece/sn (direksiyonda yaklaşık 1600: ustanın savurduğu hız).
@@ -72,7 +73,7 @@ namespace Yanlama
         /// Araba bir yandan ötekine hızla savrulurken el bu kadar daha erken karşılar.
         const float ElOngoruHizli = .12f;
         /// Tam tuşun istediği yanlama açısı. Araba bunun 5-10 derece altında oturur.
-        const float YanAci = 43, YanAciKolay = 34;
+        const float YanAci = 43, YanAciKolay = 38;
         /// Hızlı giderken tam tuşun istediği lastik kayması, tutunma tepesine oranı.
         const float HizliPay = .55f;
         const int SUB = 4;
@@ -127,7 +128,7 @@ namespace Yanlama
             rb.rotation = q;
             rb.linearVelocity = rb.angularVelocity = Vector3.zero;
             lastV = gidis = Vector3.zero;
-            kayma = derin = kaymaHizi = steerDeg = 0;
+            kayma = derin = kaymaHizi = steerDeg = yanT = 0;
             foreach (var w in W)
             {
                 w.omega = w.sx = w.sy = w.yv = 0;
@@ -355,9 +356,14 @@ namespace Yanlama
         {
             float olmali = speed > 0 && hizi > 3 ? Mathf.InverseLerp(8, 14, Mathf.Abs(aci)) : 0;
             kayma = Mathf.MoveTowards(kayma, olmali, dt * (olmali > kayma ? 10 : 2));
+            // el freni ya da başlamış yanlama: Kolay'ın yol yardımları (çekiş denetimi, fazladan tutunma) bir süre bırakır
+            yanT = Mathf.Max(yanT - dt, inHand > .5f ? 2 : kayma > .5f ? 1 : 0);
             bool elFreni = inHand > .5f && kayma > .5f;
             derin = Mathf.MoveTowards(derin, elFreni ? 25 : 0, dt * (elFreni ? 50 : 12));
         }
+
+        /// Düzeyin lastik payı. Kolay'ın fazladan tutunması yol içindir: yanlama istenince biter, yoksa güçsüz arabayı geri toplar.
+        float Tutunma => Mathf.Lerp(real.grip, 1, yanT / .5f);
 
         /// Yalnız Kolay: açı büyürken ya da hızla açılırken gazın bir kısmı kesilir, araba kendi etrafında dönmez.
         float KolayGaz()
@@ -365,8 +371,8 @@ namespace Yanlama
             float aci = -driftAngle;
             if (Mathf.Abs(aci) < 15 || gear < 1)
                 return 1;
-            float acilma = Mathf.Max(0, kaymaHizi * Mathf.Sign(aci));
-            float asiri = Mathf.Abs(aci) - 32 + acilma * .15f;
+            float acilma = kaymaHizi * Mathf.Sign(aci); // eksi: araba zaten toparlanıyor, gaz geri verilir
+            float asiri = Mathf.Abs(aci) - 36 - derin + acilma * .15f;
             return Mathf.Clamp(1 - asiri * .05f, .25f, 1);
         }
 
@@ -449,7 +455,7 @@ namespace Yanlama
             if (real.tcs && gear > 0)
             {
                 float sl = Mathf.Max(W[2].slip, W[3].slip);
-                if (sl > .16f && Mathf.Abs(driftAngle) < 12)
+                if (sl > .16f && Mathf.Abs(driftAngle) < 12 && yanT <= 0)
                 {
                     tcsOn = true;
                     thr *= Mathf.Clamp(1 - (sl - .16f) * 2.4f, .25f, 1);
@@ -529,8 +535,6 @@ namespace Yanlama
                 float topY = tyreR + .32f, best = -1;
                 Vector3 bp = default, bn = up;
                 Collider bc = null;
-                float acc = 0;
-                Vector3 nAcc = default;
                 foreach (var ang in Ang)
                 {
                     float s = Mathf.Sin(ang * Mathf.Deg2Rad) * tyreR, c = Mathf.Cos(ang * Mathf.Deg2Rad) * tyreR;
@@ -661,7 +665,7 @@ namespace Yanlama
             w.sy = Mathf.Clamp(w.sy, -5, 5);
             // lastik fabrika yüküne göre seçilmiştir: hafif araba ve geniş lastik biraz daha iyi tutunur
             float en = (w.front ? live.tyreWF : live.tyreWR) / live.s.tyreW, fz0 = (live.yukF + live.yukR) * .5f * en, ld = w.fz / fz0;
-            float mu = (w.front ? live.muF : live.muR) * real.grip * w.muSurf * Mathf.Clamp(1.07f - .085f * ld, .72f, 1.08f);
+            float mu = (w.front ? live.muF : live.muR) * Tutunma * w.muSurf * Mathf.Clamp(1.07f - .085f * ld, .72f, 1.08f);
             if (real.tyreHeat)
                 mu *= w.temp < 80 ? Mathf.Lerp(.90f, 1.02f, w.temp / 80) : Mathf.Lerp(1.02f, .80f, (w.temp - 95) / 90);
             float cb = w.camber * (w.left ? -1 : 1), camLoss = 1 - .0024f * Mathf.Pow(cb + 1.2f, 2);
@@ -770,7 +774,7 @@ namespace Yanlama
                 float b = brakeIn * (w.front ? live.brakeF : live.brakeR) * .5f;
                 if (real.abs)
                 { // ABS basıncı lastiğin o andaki yükünün taşıyabildiğinin hemen üstünde tutar: güçlü fren fazladan kilitlemez
-                    float tutar = w.fz * tyreR * (w.front ? live.muF : live.muR) * real.grip * w.muSurf;
+                    float tutar = w.fz * tyreR * (w.front ? live.muF : live.muR) * Tutunma * w.muSurf;
                     b = Mathf.Min(b, tutar * 1.05f);
                 }
 
