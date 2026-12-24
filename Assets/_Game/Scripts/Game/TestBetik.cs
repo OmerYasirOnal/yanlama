@@ -25,7 +25,7 @@ namespace Yanlama
     ///   bak x y z  hx hy hz [açı]   arabaya göre kamera yeri ve bakılan nokta (metre; z ileri, x sağ), arabayla gider
     ///   dunya x y z yön eğim [açı]  dünyada sabit kamera; y yerine +1.6 yazılırsa zeminden yükseklik
     ///   isinla x y z yön            arabayı bir yere koy; +.3 zeminden yükseklik
-    ///   hiz 15                      arabaya ileri hız ver (m/s)
+    ///   hiz 15 [3]                  arabaya ileri (ve istenirse sağa) hız ver (m/s)
     ///   sur gaz fren direksiyon [el]   sabit kumanda (0..1, direksiyon -1..1)
     ///   yol 13                      cadde ve çevre yolunda hiç bitmeyen tur, en çok bu hızla (m/s)
     ///   dur                         el freni
@@ -132,6 +132,8 @@ namespace Yanlama
                     return null;
                 case "hiz":
                     Hiz(F(a[1]));
+                    if (a.Length > 2)
+                        G.phys.rb.linearVelocity += G.phys.transform.right * F(a[2]);
                     return null;
                 case "sur":
                     Sur(F(a[1]), F(a[2]), F(a[3]), a.Length > 4 ? F(a[4]) : 0);
