@@ -27,7 +27,8 @@ namespace Yanlama.EditorTools
             {
                 t.textureShape = TextureImporterShape.TextureCube;
                 t.generateCubemap = TextureImporterGenerateCubemap.Cylindrical;
-                t.maxTextureSize = 4096;
+                // garaj gökyüzü şehirde de bellekte durur, orada yalnız yansıma verir
+                t.maxTextureSize = n.StartsWith("autoshop") ? 2048 : 4096;
                 t.mipmapEnabled = true;
                 t.sRGBTexture = false;
                 t.textureCompression = TextureImporterCompression.CompressedHQ;
