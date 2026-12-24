@@ -34,8 +34,16 @@ namespace Yanlama.EditorTools
         }
 
         [Serializable]
+        public class A
+        {
+            public float x, y, z, ry, nx, ny, nz;
+            public int i;
+        }
+
+        [Serializable]
         public class J
         {
+            public A[] parkli;
             public P[] props;
             public C[] cols;
             public V[] lamps;
@@ -259,6 +267,33 @@ namespace Yanlama.EditorTools
             return n;
         }
 
+        /// Kaldırım kenarına duran arabalar: Art/Prefabs/park_*.prefab (tekerleği yere değen, önü +z'ye bakan sade model).
+        /// Model yoksa hiçbir şey konmaz.
+        static void ParkEt(A[] yerler, Transform city)
+        {
+            var modeller = Directory.GetFiles(Pre, "park_*.prefab").OrderBy(f => f, StringComparer.Ordinal)
+                .Select(AssetDatabase.LoadAssetAtPath<GameObject>).Where(m => m).ToArray();
+            if (modeller.Length == 0 || yerler == null)
+                return;
+            var kok = new GameObject("ParkEtmis");
+            kok.transform.SetParent(city);
+            foreach (var y in yerler)
+            {
+                var g = (GameObject)PrefabUtility.InstantiatePrefab(modeller[y.i % modeller.Length], kok.transform);
+                var egim = Quaternion.FromToRotation(Vector3.up, new Vector3(y.nx, y.ny, y.nz));
+                g.transform.SetPositionAndRotation(new Vector3(y.x, y.y, y.z), egim * Quaternion.Euler(0, y.ry, 0));
+                if (!g.GetComponentInChildren<Collider>())
+                {
+                    var bc = g.AddComponent<BoxCollider>();
+                    bc.center = new Vector3(0, .7f, 0);
+                    bc.size = new Vector3(1.65f, 1.2f, 4.2f);
+                }
+
+                foreach (var t in g.GetComponentsInChildren<Transform>())
+                    GameObjectUtility.SetStaticEditorFlags(t.gameObject, StaticEditorFlags.OccludeeStatic);
+            }
+        }
+
         /// Sahne kaydında hiçbir gökyüzü durmasın, yoksa oyun onu hep bellekte tutar
         static void GokSil(Env env)
         {
@@ -352,6 +387,7 @@ namespace Yanlama.EditorTools
                 cnt++;
             }
 
+            ParkEt(j.parkli, city.transform);
             Tick("yerleşim");
             var sg = new GameObject("Gunes");
             sg.transform.SetParent(env.transform);
