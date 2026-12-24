@@ -139,6 +139,11 @@ namespace Yanlama
                         }
 
                     break;
+                case "park": // sokakta park etmiş arabalar
+                    foreach (var t in Resources.FindObjectsOfTypeAll<Transform>())
+                        if (t.name == "ParkEtmis" && t.gameObject.scene.IsValid())
+                            t.gameObject.SetActive(on);
+                    break;
                 case "araba": Goster(Game.I.vis.gameObject, on); break;
                 case "arabagolge": Golge(Game.I.vis.gameObject, on); break;
                 case "ince": InceUzak(Env.I, d); break;
