@@ -40,6 +40,7 @@ namespace Yanlama
         Transform steer, steerS, nR, nS, nF, nT, nB, shifter, hand, mirror;
         Quaternion qSteer, qShift, qHand;
         Light[] head, brakeL;
+        float farYol = 14;      // farın önündeki açıklık, metre
         Light[] neonL;
         float aR, aS, aT, aB;
         Vector3 shiftV;
@@ -47,6 +48,9 @@ namespace Yanlama
         public bool lights, highBeam, hazard;
         /// Kırılan far: 0 sol, 1 sağ.
         public readonly bool[] headOff = new bool[2];
+        /// Ezilen burnun ya da arkanın ittiği tekerin yerinden kayması (metre, arabanın ekseninde).
+        public readonly Vector3[] tekerKay = new Vector3[4];
+        readonly Vector3[] hubYer = new Vector3[4];
         bool built;
         public static readonly string[] RimNames = {"Sac jant", "Yıldız", "Örgü", "Altı kol"};
         public static readonly string[] Finish = {"Metalik", "Düz", "Mat", "İnci", "Krom"};
@@ -105,10 +109,11 @@ namespace Yanlama
                 var l = g.AddComponent<Light>();
                 l.type = LightType.Spot;
                 var h = g.AddHDLight(LightType.Spot);
-                l.spotAngle = 74;
-                h.innerSpotPercent = 25;
+                l.spotAngle = FarDeseni.Koni;
+                h.innerSpotPercent = 90;
+                h.SetCookie(FarDeseni.Doku);
                 l.lightUnit = LightUnit.Candela;
-                l.intensity = 9000;
+                l.intensity = FarDeseni.Tepe;
                 l.range = 75;
                 l.color = new Color(1, .91f, .76f);
                 l.shadows = i == 0 ? LightShadows.Soft : LightShadows.None;
@@ -293,7 +298,8 @@ namespace Yanlama
             {
                 bool f = i < 2, left = i % 2 == 0;
                 float tw = f ? l.tyreWF : l.tyreWR, poke = c.flares ? .035f : 0;
-                hub[i].localPosition = new Vector3((left ? -1 : 1) * (meta.track + poke), meta.tyreR, f ? meta.axF : meta.axR);
+                hubYer[i] = new Vector3((left ? -1 : 1) * (meta.track + poke), meta.tyreR, f ? meta.axF : meta.axR);
+                hub[i].localPosition = hubYer[i] + tekerKay[i];
                 foreach (Transform t in hub[i])
                     if (t != spin[i])
                         Kill(t.gameObject);
@@ -351,12 +357,22 @@ namespace Yanlama
                 clr = true;
             }
 
+            if (night)
+            {   // Duvarın ya da ağacın dibinde far kısılır: göz yakına alışır, yüzey bembeyaz yanmaz
+                float acik = 14;
+                var o = transform.TransformPoint(new Vector3(0, bulbs[0].y, bulbs[0].z - .4f));
+                if (Physics.SphereCast(o, .3f, transform.forward, out var k, 14, ~((1 << 9) | (1 << 8) | (1 << 5) | (1 << 2)), QueryTriggerInteraction.Ignore))
+                    acik = k.distance;
+                farYol = Mathf.Lerp(farYol, acik, 1 - Mathf.Exp(-dt * 6));
+            }
+
+            float kis = Mathf.Clamp(130 * (farYol + .4f) * (farYol + .4f) / FarDeseni.Tepe, .01f, 1);
             for (int i = 0; i < 2; i++)
             {
                 var h = head[i];
                 h.enabled = night && !headOff[i];
-                h.intensity = highBeam ? 24000 : 9500;
-                h.transform.localRotation = Quaternion.Euler(highBeam ? .2f : 2.6f, h.transform.localPosition.x < 0 ? -1.5f : 1.5f, 0);
+                h.intensity = FarDeseni.Tepe * kis * (highBeam ? 2 : 1);
+                h.transform.localRotation = Quaternion.Euler(highBeam ? -1.6f : .3f, h.transform.localPosition.x < 0 ? -1.5f : 1.5f, 0);
             }
 
             brakeL[0].enabled = brk || night;
@@ -380,6 +396,8 @@ namespace Yanlama
                 var w = phys.W[i];
                 var p = hub[i].localPosition;
                 p.y = Mathf.Lerp(p.y, w.y, 1 - Mathf.Exp(-dt * 60));
+                p.x = hubYer[i].x + tekerKay[i].x;
+                p.z = hubYer[i].z + tekerKay[i].z;
                 hub[i].localPosition = p;
                 float cam = (w.front ? phys.live.camF : phys.live.camR) * (w.left ? 1 : -1);
                 hub[i].localRotation = Quaternion.Euler(0, w.steer, 0) * Quaternion.Euler(0, 0, cam + (w.left ? -1 : 1) * w.bent * .6f);

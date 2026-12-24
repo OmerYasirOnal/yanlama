@@ -11,6 +11,7 @@ namespace Yanlama
         ParticleSystem smoke, dust, spark, flame, steam;
         float[] acc = new float[4];
         Light flash;
+        Transform[] alev;
         float flashT, steamA;
         static Material M(string n) => Resources.Load<Material>("Fx/" + n);
         const int MAX = 3000;
@@ -23,6 +24,7 @@ namespace Yanlama
         int head;
         readonly int[] last = {-1, -1, -1, -1};
         readonly Vector3[] lp = new Vector3[4];
+        readonly Vector3[] ld = new Vector3[4];     // son parçanın yönü
         readonly float[] dist = new float[4];
         bool dirty;
         GameObject skidGo;
@@ -99,7 +101,7 @@ namespace Yanlama
             co.bounce = .4f;
             co.dampen = .3f;
             co.collidesWith = 1;
-            flame = PS("alev", "alev", 60);
+            flame = PS("alev", "alev_parilti", 60);
             Fade(flame, new AnimationCurve(new Keyframe(0, .4f), new Keyframe(1, 1)), 1);
             var fg = new GameObject("alev_isik");
             fg.transform.SetParent(transform, false);
@@ -112,6 +114,9 @@ namespace Yanlama
             flash.range = 6;
             flash.color = new Color(1, .55f, .2f);
             flash.enabled = false;
+            alev = new Transform[v.exhausts.Length];
+            for (int i = 0; i < alev.Length; i++)
+                alev[i] = AlevYap(v.exhausts[i]);
             skidGo = new GameObject("izler");
             skidGo.transform.SetParent(transform.parent, false);
             skid = new Mesh{name = "izler", indexFormat = UnityEngine.Rendering.IndexFormat.UInt16};
@@ -146,13 +151,68 @@ namespace Yanlama
                 Destroy(skid);
         }
 
+        static Mesh alevAg;
+
+        /// Egzoz ağzından geriye uzanan alev dili: eksen çevresinde üç çapraz kart, her açıdan dolu görünür.
+        Transform AlevYap(Vector3 yer)
+        {
+            if (!alevAg)
+            {
+                var v = new Vector3[12];
+                var uv = new Vector2[12];
+                var t = new int[18];
+                for (int i = 0; i < 3; i++)
+                {
+                    var yan = Quaternion.Euler(0, 0, 60 * i) * Vector3.right * .5f;
+                    int k = i * 4;
+                    (v[k], v[k + 1], v[k + 2], v[k + 3]) = (-yan, yan, yan + Vector3.back, -yan + Vector3.back);
+                    (uv[k], uv[k + 1], uv[k + 2], uv[k + 3]) = (new Vector2(0, 0), new Vector2(1, 0), new Vector2(1, 1), new Vector2(0, 1));
+                    int[] q = {0, 1, 2, 0, 2, 3};
+                    for (int j = 0; j < 6; j++)
+                        t[i * 6 + j] = k + q[j];
+                }
+
+                alevAg = new Mesh{name = "alev", vertices = v, uv = uv, triangles = t};
+                alevAg.RecalculateNormals();
+                alevAg.RecalculateBounds();
+            }
+
+            var g = new GameObject("alev_dili");
+            g.transform.SetParent(transform, false);
+            g.transform.localPosition = yer + Vector3.back * .04f;
+            g.AddComponent<MeshFilter>().sharedMesh = alevAg;
+            var r = g.AddComponent<MeshRenderer>();
+            r.sharedMaterial = M("alev");
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            g.SetActive(false);
+            return g.transform;
+        }
+
         public void Backfire()
         {
             foreach (var e in vis.exhausts)
-                for (int i = 0; i < 5; i++)
-                    flame.Emit(new ParticleSystem.EmitParams{position = transform.TransformPoint(e + Vector3.back * (.04f + i * .05f)), velocity = phys.rb.linearVelocity - transform.forward * (1.5f + i), startSize = Random.Range(.10f, .20f), startLifetime = Random.Range(.05f, .13f), rotation = Random.Range(0, 360f)}, 1);
+                for (int i = 0; i < 2; i++)
+                    flame.Emit(new ParticleSystem.EmitParams{position = transform.TransformPoint(e + Vector3.back * (.08f + i * .12f)), velocity = phys.rb.linearVelocity - transform.forward, startSize = Random.Range(.26f, .40f), startLifetime = Random.Range(.08f, .13f), rotation = Random.Range(0, 360f)}, 1);
+            flash.intensity = Env.I && Env.I.Night ? 90 : 4000;    // gece göz karanlığa alışık, aynı ışık her yeri yakar
             flash.enabled = true;
-            flashT = .06f;
+            flashT = .11f;
+        }
+
+        /// Alev her karede boy ve genişlik değiştirir, sönerken kısalır.
+        void AlevOynat()
+        {
+            bool yan = flashT > 0;
+            float s = Mathf.Clamp01(flashT / .06f);
+            foreach (var a in alev)
+            {
+                if (a.gameObject.activeSelf != yan)
+                    a.gameObject.SetActive(yan);
+                if (!yan)
+                    continue;
+                float en = Random.Range(.13f, .19f) * Mathf.Lerp(.6f, 1, s);
+                a.localScale = new Vector3(en, en, Random.Range(.36f, .58f) * Mathf.Lerp(.35f, 1, s));
+                a.localRotation = Quaternion.Euler(0, 0, Random.Range(0, 60f));
+            }
         }
 
         public void Impact(Vector3 p, Vector3 n, float dv)
@@ -210,6 +270,7 @@ namespace Yanlama
             FadeNear(dt);
             if (flashT > 0 && (flashT -= dt) <= 0)
                 flash.enabled = false;
+            AlevOynat();
             for (int i = 0; i < 4; i++)
             {
                 var w = phys.W[i];
@@ -225,7 +286,7 @@ namespace Yanlama
                         acc[i]--;
                         var ps = soft ? dust : smoke;
                         float g = soft ? .5f : Mathf.Lerp(.78f, .95f, Random.value);
-                        ps.Emit(new ParticleSystem.EmitParams{position = w.cp + Random.insideUnitSphere * .10f + Vector3.up * .08f, velocity = phys.rb.linearVelocity * .22f - w.fwd * Mathf.Clamp(w.spin * .10f, -3, 3) + Random.insideUnitSphere * .7f + Vector3.up * Random.Range(.25f, .9f), startSize = Mathf.Lerp(1.3f, 3.4f, f * flow) * Random.Range(.8f, 1.2f), startLifetime = Mathf.Lerp(1.0f, 3.1f, f * flow) * Random.Range(.8f, 1.2f), rotation = Random.Range(0, 360f), startColor = soft ? new Color(.55f, .46f, .34f, .7f) : new Color(g, g, g * 1.01f, Mathf.Lerp(.35f, .95f, f) * Mathf.Lerp(.6f, 1, flow))}, 1);
+                        ps.Emit(new ParticleSystem.EmitParams{position = w.cp + Random.insideUnitSphere * .10f + Vector3.up * .08f, velocity = phys.rb.linearVelocity * .22f - w.fwd * Mathf.Clamp(w.spin * .10f, -3, 3) + Random.insideUnitSphere * .7f + Vector3.up * Random.Range(.25f, .9f), startSize = Mathf.Lerp(1.3f, 3.4f, f * flow) * Random.Range(.8f, 1.2f), startLifetime = Mathf.Lerp(1.0f, 3.1f, f * flow) * Random.Range(.8f, 1.2f), rotation = Random.Range(0, 360f), startColor = soft ? new Color(.55f, .46f, .34f, .7f) : new Color(g, g * .965f, g * .915f, Mathf.Lerp(.35f, .95f, f) * Mathf.Lerp(.6f, 1, flow))}, 1);
                     }
                 }
 
@@ -256,7 +317,7 @@ namespace Yanlama
 
         void Skid(int i, CarPhysics.Wheel w, float sp, bool soft)
         {
-            float a = w.ground ? Mathf.Clamp01((w.slipPower - 3200) / 22000) * Mathf.Clamp01(sp / 1.6f) * (soft ? .55f : .85f) : 0;
+            float a = w.ground ? Mathf.Clamp01((w.slipPower - 3200) / 11000) * Mathf.Clamp01(sp / 1.6f) * (soft ? .6f : .95f) : 0;
             if (a < .04f)
             {
                 last[i] = -1;
@@ -264,15 +325,31 @@ namespace Yanlama
             }
 
             var p = w.cp + w.n * .017f + phys.rb.linearVelocity * 0;
-            if (last[i] >= 0 && (p - lp[i]).sqrMagnitude < .05f)
-                return;
+            if (last[i] >= 0)
+            {   // düzde uzun, dönüşte kısa parça
+                var g = p - lp[i];
+                float m = g.magnitude;
+                if (m < .06f || m < .34f && Vector3.Angle(g, ld[i]) < 4)
+                    return;
+            }
+
             var dir = last[i] >= 0 ? (p - lp[i]) : phys.rb.GetPointVelocity(w.cp);
             if (dir.sqrMagnitude < 1e-4f)
                 return;
             if (last[i] >= 0 && dir.sqrMagnitude > 9)
                 last[i] = -1;
             dist[i] += dir.magnitude;
-            var side = Vector3.Cross(w.n, dir.normalized) * ((w.front ? phys.live.tyreWF : phys.live.tyreWR) * .46f);
+            dir.Normalize();
+            float en = (w.front ? phys.live.tyreWF : phys.live.tyreWR) * .46f;
+            var side = Vector3.Cross(w.n, dir) * en;
+            if (last[i] >= 0)
+            {   // ek yeri iki parçanın ortalama yönüne bakar: köşe kırılmaz
+                var orta = Vector3.Cross(w.n, (dir + ld[i]).normalized) * en;
+                sv[last[i] * 2] = lp[i] - orta;
+                sv[last[i] * 2 + 1] = lp[i] + orta;
+            }
+
+            ld[i] = dir;
             int k = head;
             head = (head + 1) % MAX;
             int nx = head * 6;

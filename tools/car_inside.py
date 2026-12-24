@@ -45,13 +45,13 @@ def inside(k):
     bz=zc-.40; by=yc+.0; bw=.205
     def dash(x,y,z):
         d=rmax(sdpoly(np.broadcast_to(z,np.broadcast_shapes(x.shape,y.shape,z.shape)),np.broadcast_to(y,np.broadcast_shapes(x.shape,y.shape,z.shape)),prof,.022 if st==0 else .035),np.abs(x)-lim(y,z),.02)
-        hood=rmax(rbox3(x-X0,y-by-.002,z-bz-.02,bw,.062,.135,.030 if st==0 else .045),-(y-by+.12),.01); d=rmin(d,hood,.025)
-        d=rmax(d,-rbox3(x-X0,y-by+.010,z-(bz-.10),bw-.018,.056,.085,.012),.004)      # gösterge oyuğu
+        hood=rmax(rbox3(x-X0,y-by-.002,z-bz-.0415,bw,.062,.1135,.030 if st==0 else .045),-(y-by+.12),.01); d=rmin(d,hood,.025)
+        d=rmax(d,-rbox3(x-X0,y-by+.014,z-(bz-.10),bw-.018,.062,.085,.012),.004)      # gösterge oyuğu; siper kısa ki sürücü kadranın tepesini görsün
         cs=rbox3(x,y-(yc-.31),z-(zc-.30),.135,.225,.160,.02); d=rmin(d,cs,.02)
         d=rmax(d,-rbox3(x,y-(yc-.165),z-(zc-.47),.098,.030,.030,.004),.003)              # radyo yuvası
         gl=np.maximum(np.abs(rbox3(x-.42,y-(yc-.185),0*z,.205,.062,1,.015))-.0015,-(z*-1+zc-.40)); return rmax(d,-gl,.002) if False else d
     m=polygonize(dash,(-.80,yc-.56,zc-.55),(.80,yc+.09,zc+.01),.0085,'dash%d'%st,relax=2); lowd=clip(m,m.v[:,1],True,yc-.085); up=clip(m,m.v[:,1],False,yc-.085); lowd.mat='dashlow%d'%st; o+=[up,lowd]
-    o.append(gauge_quad((bw-.02)*2,.108,'gauges%d'%st).move(X0,by-.010,bz-.017)); gz=bz-.0205; gy=by-.008
+    o.append(gauge_quad((bw-.02)*2,.108,'gauges%d'%st).move(X0,by-.020,bz-.017)); gz=bz-.0205; gy=by-.018
     N.append(('interior/needle_rpm',(X0-.085,gy,gz),[q.move(X0-.085,gy,gz) for q in needle(.036)])); N.append(('interior/needle_speed',(X0+.040,gy,gz),[q.move(X0+.040,gy,gz) for q in needle(.036)]))
     for nm,dx,dy in(('fuel',.135,.018),('temp',.135,-.026)): N.append((f'interior/needle_{nm}',(X0+dx,gy+dy,gz),[q.move(X0+dx,gy+dy,gz) for q in needle(.015)]))
     zr=zc-.462 if st==0 else zc-.478; zr=min(zr,zc-.30-.160)-.0
@@ -66,7 +66,7 @@ def inside(k):
     g=[(.235,yc-.135),(.560,yc-.135),(.560,yc-.225),(.235,yc-.225)]; o.append(rbox(.335,.095,.02,.010,2,'dashlow%d'%st).rot('x',-24 if st else -18).move(.40,yc-.185,zf+.022)); o.append(rbox(.05,.012,.012,.003,1,'chrome').move(.40,yc-.150,zf-.004))
     if st==2: o.append(rbox(.34,.020,.008,.003,2,'wood').move(.40,yc-.126,zf-.004))
     # kolon, kollar
-    wy=yc-.172; wz=zc-.600; tilt=22; col=lambda q:q.rot('x',tilt).move(X0,wy,wz); wz=max(wz,ez+.36)
+    wy=yc-.192; wz=zc-.600; tilt=22; col=lambda q:q.rot('x',tilt).move(X0,wy,wz); wz=max(wz,ez+.36)
     o.append(col(rbox(.105,.085,.24,.025,3,'dash%d'%st).move(0,-.004,.16))); o+= [col(tube([(sg*.04,.01,.075),(sg*.13,.028,.055),(sg*.165,.030,.050)],[.007,.006,.007],8,'black')) for sg in(-1,1)]
     N.append(('interior/steer',(X0,wy,wz),[col(q) for q in steering(False,st)],'tilt%d'%tilt)); N.append(('interior/steer_sport',(X0,wy,wz),[col(q) for q in steering(True,st)],'tilt%d'%tilt))
     # tünel, vites, el freni, pedallar, zemin
@@ -129,6 +129,18 @@ def engine(b,p,k):
     t=[]; tx,ty_,tz=-.30,hy-.20,z1-.05; t.append(torus(.050,.024,36,12,'z','alu').move(tx,ty_,tz+.05)); t.append(revolve([(.02,.074),(.035,.060),(.05,.034),(.075,.032),(.09,.036)],32,'z','alu').move(tx,ty_,tz+.05)); t.append(torus(.046,.026,36,12,'z','rusty').move(tx,ty_,tz-.04)); t.append(cyl(.030,.10,24,'z','castiron',.006).move(tx,ty_,tz)); t.append(cyl(.032,.004,20,'z','void').move(tx,ty_,tz+.142))
     fz=p['front'][1][1]-.13; t.append(rbox(.74,.17,.055,.008,2,'alu').move(0,.315,fz)); t.append(rbox(.60,.155,.060,.002,1,'radcore').move(0,.315,fz)); t.append(tube([(tx+.06,ty_+.05,tz+.05),(tx-.02,ty_+.03,tz+.18),(tx-.08,.40,zr+.03),(-.42,.33,fz-.03)],.030,16,'alu')); t.append(tube([(.42,.33,fz-.03),(.44,.42,zr+.02),(.36,hy-.06,zr-.10),(.30,hy-.05,z1+.03)],.032,16,'alu')); t.append(tube([(.43,.40,zr+.0),(.425,.45,zr-.01)],.037,16,'hose_red')); t.append(cyl(.026,.07,20,'y','caliper',.006).move(.37,hy-.02,zr-.08))
     return [('engine',(0,hy-.2,z0),o),('engine_na',(0,hy,z1),na),('kit_turbo',(0,0,0),t)]
+def icte(k,N,pay=.007):
+    """Kaportadan ve camdan taşan iç parçaları yüzeyin pay kadar içine çeker (kapı üstü çıtası, ayna sapı, torpido ucu)."""
+    b=Body(k); f=lambda x,y,z:b(np.abs(x),y,z)
+    for ad,piv,ms,*_ in N:
+        if not ad.startswith('interior'): continue
+        for m in ms:
+            if m is None: continue
+            for _ in range(4):
+                d=f(m.v[:,0],m.v[:,1],m.v[:,2])+pay; i=np.where(d>0)[0]
+                if not len(i): break
+                m.v[i]-=nrm(grad(f,m.v[i]))*d[i,None]
+    return N
 def sol_ampul(n):
     """Sol farın ampulü ayrı malzeme: farlar tek tek kırılıp sönebilsin."""
     ad,piv,ms,*ex=n; o=[]
@@ -141,6 +153,6 @@ def sol_ampul(n):
 if __name__=='__main__':
     import car_parts,sys,time,multiprocessing as mp
     def one(k):
-        t=time.time(); c=car_parts._run(k); N,I=inside(k); c.nodes=[sol_ampul(q) for q in c.nodes]; p=c.p; n=save(f'out/car_{k}.ymesh',c.nodes+N,{'title':p['title'],'axF':p['axF'],'axR':p['axR'],'tyreR':p['tyreR'],'track':p['track'],'archR':p['archR'],'eye':list(I['eye'])}); return k,n,len(c.nodes+N),round(time.time()-t,1)
+        t=time.time(); c=car_parts._run(k); N,I=inside(k); N=icte(k,N); c.nodes=[sol_ampul(q) for q in c.nodes]; p=c.p; n=save(f'out/car_{k}.ymesh',c.nodes+N,{'title':p['title'],'axF':p['axF'],'axR':p['axR'],'tyreR':p['tyreR'],'track':p['track'],'archR':p['archR'],'eye':list(I['eye'])}); return k,n,len(c.nodes+N),round(time.time()-t,1)
     with mp.get_context('fork').Pool(3) as q:
         for r in q.imap_unordered(one,sys.argv[1:] or list(SPECS)): print(r)
