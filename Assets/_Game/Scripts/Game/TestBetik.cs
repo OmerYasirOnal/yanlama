@@ -20,11 +20,11 @@ namespace Yanlama
     ///   sekme 0..4 / odak 0..5      garaj ekranının sekmesi / garaj kamerasının baktığı yer
     ///   kamera 0..4                 oyunun kendi kameraları
     ///   bak x y z  hx hy hz [açı]   arabaya göre kamera yeri ve bakılan nokta (metre; z ileri, x sağ), arabayla gider
-    ///   dunya x y z yön eğim [açı]  dünyada sabit kamera
-    ///   isinla x y z yön            arabayı bir yere koy
+    ///   dunya x y z yön eğim [açı]  dünyada sabit kamera; y yerine +1.6 yazılırsa zeminden yükseklik
+    ///   isinla x y z yön            arabayı bir yere koy; +.3 zeminden yükseklik
     ///   hiz 15                      arabaya ileri hız ver (m/s)
     ///   sur gaz fren direksiyon [el]   sabit kumanda (0..1, direksiyon -1..1)
-    ///   yol 13                      ana caddeyi bu hızla izle (m/s)
+    ///   yol 13                      cadde ve çevre yolunda hiç bitmeyen tur, en çok bu hızla (m/s)
     ///   dur                         el freni
     ///   far 0|1 / arayuz 0|1        farlar / göstergeler
     ///   bekle 1.5                   oyun saniyesi
@@ -106,10 +106,10 @@ namespace Yanlama
                     Bak(V(a, 1), V(a, 4), a.Length > 7 ? F(a[7]) : 45);
                     return null;
                 case "dunya":
-                    Dunya(V(a, 1), Quaternion.Euler(F(a[5]), F(a[4]), 0), a.Length > 6 ? F(a[6]) : 60);
+                    Dunya(Yer(a), Quaternion.Euler(F(a[5]), F(a[4]), 0), a.Length > 6 ? F(a[6]) : 60);
                     return null;
                 case "isinla":
-                    G.phys.Teleport(V(a, 1), Quaternion.Euler(0, F(a[4]), 0));
+                    G.phys.Teleport(Yer(a), Quaternion.Euler(0, F(a[4]), 0));
                     return null;
                 case "hiz":
                     Hiz(F(a[1]));
@@ -147,6 +147,23 @@ namespace Yanlama
         }
 
         static Vector3 V(string[] a, int i) => new(F(a[i]), F(a[i + 1]), F(a[i + 2]));
+
+        /// "x y z" konumu; y artı işaretiyle yazılmışsa o noktadaki en alçak yüzeye (yol, kaldırım) eklenir
+        static Vector3 Yer(string[] a)
+        {
+            var p = V(a, 1);
+            if (!a[2].StartsWith("+"))
+                return p;
+
+            float zemin = 1e9f;
+            foreach (var h in Physics.RaycastAll(new Vector3(p.x, 60, p.z), Vector3.down, 100, 1, QueryTriggerInteraction.Ignore))
+                zemin = Mathf.Min(zemin, h.point.y);
+            if (zemin > 1e8f)
+                throw new Exception("bu noktada zemin yok");
+
+            p.y += zemin;
+            return p;
+        }
 
         static IEnumerator Bekle(float s)
         {
@@ -224,13 +241,7 @@ namespace Yanlama
 
         static void Yol(float v)
         {
-            Keys.auto = (c, dt) =>
-            {
-                c.inThr = Mathf.Clamp01((v - c.speed) * .25f + .08f);
-                c.inBrk = Mathf.Clamp01((c.speed - v - 2) * .2f);
-                c.inSteer = AutoTest.Path_(c);
-                c.inHand = 0;
-            };
+            Keys.auto = (c, dt) => TestYol.Sur(c, v);
         }
 
         void Yaz(string ad)

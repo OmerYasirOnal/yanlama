@@ -3,33 +3,33 @@ sehir
 arayuz 0
 dur
 kalite 2
-isinla -60 .3 -7 84
+isinla -60 +.3 -7 84
 saat 0
-dunya -68 1.6 -8  80 2  62
+dunya -68 +1.6 -8  80 2  62
 bekle 1.5
 cek cadde_ogle
-dunya 151 1.7 -90  -20 2  62
+dunya 151 +1.7 -90  -20 2  62
 bekle 1
 cek sokak_ogle
-dunya 3 1.6 40  2 1  62
+dunya 3 +1.6 40  2 1  62
 bekle 1
 cek ara_ogle
 dunya -60 28 -9  60 28  60
 bekle 1
 cek kus_ogle
 saat 1
-dunya -68 1.6 -8  80 2  62
+dunya -68 +1.6 -8  80 2  62
 bekle 1.5
 cek cadde_ikindi
 saat 2
 bekle 1.5
 cek cadde_gunbatimi
-dunya 30 1.6 1  84 2  62
+dunya 30 +1.6 1  84 2  62
 bekle 1
 cek dukkan_gunbatimi
 saat 3
 bekle 1.5
 cek dukkan_gece
-dunya -68 1.6 -8  80 2  62
+dunya -68 +1.6 -8  80 2  62
 bekle 1
 cek cadde_gece

@@ -116,17 +116,7 @@ namespace Yanlama
                 g.Spawn();
                 g.data.tod = 0;
                 g.ToCity();
-                float t = 0;
-                Keys.auto = (c, dt) =>
-                {
-                    t += dt;
-                    c.inThr = t > .5f ? .55f : 0;
-                    c.inBrk = 0;
-                    c.inHand = 0;
-                    c.inSteer = Path_(c);
-                    if (c.speed > 13)
-                        c.inThr = .12f;
-                };
+                Keys.auto = (c, dt) => TestYol.Sur(c, 13);
                 for (int m = 0; m < 5; m++)
                 {
                     g.cams.mode = m;
@@ -190,17 +180,23 @@ namespace Yanlama
                 var c = g.phys;
                 Keys.auto = (q, dt) =>
                 {
-                    q.inThr = 1;
-                    q.inBrk = 0;
-                    q.inSteer = 0;
+                    q.inThr = 0;
+                    q.inHand = 1;
                 };
                 var tr = g.spawn;
                 c.Teleport(tr.position + Vector3.up * .15f, tr.rotation * Quaternion.Euler(0, 62, 0));
+                yield return new WaitForSecondsRealtime(2f);
+                Keys.auto = (q, dt) =>
+                {
+                    q.inThr = 1;
+                    q.inBrk = 0;
+                    q.inSteer = 0;
+                    q.inHand = 0;
+                };
                 c.rb.linearVelocity = c.transform.forward * 15;
                 foreach (var w in c.W)
                     w.omega = 15 / c.tyreRadius;
                 c.gear = 2;
-                float m0 = worst;
                 frames = 0;
                 worst = 0;
                 yield return new WaitForSecondsRealtime(1.6f);
@@ -245,31 +241,6 @@ namespace Yanlama
             c.paint = new Color(.04f, .17f, .50f);
             foreach (var(k, v)in new[]{(Tn.HF, -.045f), (Tn.HR, -.035f), (Tn.SF, 1.7f), (Tn.SR, 1.25f), (Tn.CF, -4.5f), (Tn.CR, -1f), (Tn.PR, 2.6f), (Tn.LockA, .92f), (Tn.LockD, .75f), (Tn.Boost, .8f)})
                 c.tune[k] = v;
-        }
-
-        /// caddede şeridi izler
-        public static float Path_(CarPhysics c)
-        {
-            var p = c.transform.position;
-            var l = c.transform.forward;
-            float best = 1e9f;
-            Vector3 tgt = p + l * 12;
-            Vector3[] a = {new(-90, 0, -8), new(-60, 0, -6), new(-28, 0, -2.5f), new(-19, 0, -13), new(0, 0, -15), new(19, 0, -9), new(30, 0, -2), new(60, 0, 0), new(100, 0, 0), new(150, 0, -5), new(195, 0, -16)};
-            for (int i = 0; i < a.Length - 1; i++)
-                for (int k = 0; k < 12; k++)
-                {
-                    var q = Vector3.Lerp(a[i], a[i + 1], k / 12f);
-                    q.y = p.y;
-                    float d = Mathf.Abs(Vector3.Distance(q, p) - 10);
-                    if (Vector3.Dot(q - p, l) > 0 && d < best)
-                    {
-                        best = d;
-                        tgt = q;
-                    }
-                }
-
-            float an = Vector3.SignedAngle(l, tgt - p, Vector3.up);
-            return Mathf.Clamp(an / 22, -1, 1);
         }
     }
 }
