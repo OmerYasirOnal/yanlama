@@ -12,21 +12,27 @@ namespace Yanlama
         {
             public string title, info;
             public string[] lv;
-            public int[] cost;
+
+            /// "Orta turbo: 1,3 bar" yerine "Orta turbo"; kısa ad tek başına anlaşılmıyorsa parça adı başa gelir
+            public string KisaAd(int kademe)
+            {
+                string ad = lv[kademe].Split(':')[0];
+                return title is "Motor" or "Lastik" ? $"{title}, {ad.ToLower(new System.Globalization.CultureInfo("tr-TR"))}" : ad;
+            }
         }
 
         public static readonly Def[] Defs =
         {
-            new() {title = "Motor", info = "Tork ve devir sınırı artar.", lv = new[]{"Fabrika", "Sokak: eksantrik, emme", "Spor: dövme piston", "Yarış: tam yapım motor"}, cost = new[]{0, 3500, 9500, 22000}},
-            new() {title = "Turbo", info = "Basınç gücü katlar. Büyük salyangoz geç dolar, sert vurur.", lv = new[]{"Fabrika", "Küçük turbo: 0,8 bar", "Orta turbo: 1,3 bar", "Büyük turbo: 1,9 bar"}, cost = new[]{0, 5000, 12500, 26000}},
-            new() {title = "Egzoz", info = "Ses açılır, turbo erken dolar, geri tepme alevi gelir.", lv = new[]{"Fabrika", "Spor susturucu", "Düz boru", "Titanyum hat"}, cost = new[]{0, 1200, 3200, 8000}},
-            new() {title = "Şanzıman", info = "Vites geçişi hızlanır, dişli oranları ayarlanır.", lv = new[]{"Fabrika", "Kısa kollu", "Sıkı oranlı", "Dog box, sıralı"}, cost = new[]{0, 1800, 6000, 15000}},
-            new() {title = "Diferansiyel", info = "Kilitli diferansiyel iki arka tekeri birlikte döndürür: yanlamanın anahtarı.", lv = new[]{"Fabrika", "1,5 yollu kilit", "2 yollu kilit", "Ayarlı yarış kiliti"}, cost = new[]{0, 2200, 5500, 11000}},
-            new() {title = "Süspansiyon", info = "Yükseklik, sertlik, kamber ayarı açılır.", lv = new[]{"Fabrika", "Spor yay", "Ayarlı coilover", "Yarış coilover"}, cost = new[]{0, 1500, 5200, 12000}},
-            new() {title = "Fren", info = "Daha kısa duruş, ısınmaya dayanıklı disk.", lv = new[]{"Fabrika", "Delikli disk", "Dört pistonlu", "Altı pistonlu"}, cost = new[]{0, 1300, 4200, 10000}},
-            new() {title = "Lastik", info = "Tutunma ve genişlik artar.", lv = new[]{"Sokak", "Spor", "Yarı slik", "Slik"}, cost = new[]{0, 1400, 3800, 8500}},
-            new() {title = "Hafifletme", info = "Koltuk, halı, cam: her kilo hız demek.", lv = new[]{"Fabrika", "Arka koltuk söküldü", "Polikarbon cam", "Karbon parçalar"}, cost = new[]{0, 1600, 5000, 14000}},
-            new() {title = "Direksiyon", info = "Açı kiti: teker daha çok döner, derin açıda bile toparlarsın.", lv = new[]{"Fabrika", "Hızlı kutu", "Açı kiti", "Tam açı kiti"}, cost = new[]{0, 1000, 3000, 7500}}
+            new() {title = "Motor", info = "Tork ve devir sınırı artar.", lv = new[]{"Fabrika", "Sokak: eksantrik, emme", "Spor: dövme piston", "Yarış: tam yapım motor"}},
+            new() {title = "Turbo", info = "Basınç gücü katlar. Büyük salyangoz geç dolar, sert vurur.", lv = new[]{"Fabrika", "Küçük turbo: 0,8 bar", "Orta turbo: 1,3 bar", "Büyük turbo: 1,9 bar"}},
+            new() {title = "Egzoz", info = "Ses açılır, turbo erken dolar, geri tepme alevi gelir.", lv = new[]{"Fabrika", "Spor susturucu", "Düz boru", "Titanyum hat"}},
+            new() {title = "Şanzıman", info = "Vites geçişi hızlanır, dişli oranları ayarlanır.", lv = new[]{"Fabrika", "Kısa kollu", "Sıkı oranlı", "Dog box, sıralı"}},
+            new() {title = "Diferansiyel", info = "Kilitli diferansiyel iki arka tekeri birlikte döndürür: yanlamanın anahtarı.", lv = new[]{"Fabrika", "1,5 yollu kilit", "2 yollu kilit", "Ayarlı yarış kiliti"}},
+            new() {title = "Süspansiyon", info = "Yükseklik, sertlik, kamber ayarı açılır.", lv = new[]{"Fabrika", "Spor yay", "Ayarlı coilover", "Yarış coilover"}},
+            new() {title = "Fren", info = "Daha kısa duruş, ısınmaya dayanıklı disk.", lv = new[]{"Fabrika", "Delikli disk", "Dört pistonlu", "Altı pistonlu"}},
+            new() {title = "Lastik", info = "Tutunma ve genişlik artar.", lv = new[]{"Sokak", "Spor", "Yarı slik", "Slik"}},
+            new() {title = "Hafifletme", info = "Koltuk, halı, cam: her kilo hız demek.", lv = new[]{"Fabrika", "Arka koltuk söküldü", "Polikarbon cam", "Karbon parçalar"}},
+            new() {title = "Direksiyon", info = "Açı kiti: teker daha çok döner, derin açıda bile toparlarsın.", lv = new[]{"Fabrika", "Hızlı kutu", "Açı kiti", "Tam açı kiti"}}
         };
     }
 
@@ -85,13 +91,16 @@ namespace Yanlama
         public int neon;
         public bool lip, skirt, diffuser, flares, vents, strip;
         public int rear;
+
+        /// oyuncunun seçtiği hedef parça (Up sırası), -1: oyun önersin
+        public int hedef = -1;
         public int seat, wheel;
         public bool cage, gauge;
         public float[] dmg = new float[4];
         public System.Collections.Generic.List<Hit> hits = new(); // dmg: motor, ön düzen, soğutma, kaporta
         public static CarSave New(CarSpec s)
         {
-            var c = new CarSave{id = s.id, owned = s.price == 0, rimR = s.rimR, tune = new float[Tn.N]};
+            var c = new CarSave{id = s.id, owned = s.id == "atmaca", rimR = s.rimR, tune = new float[Tn.N]};
             for (int i = 0; i < Tn.N; i++)
                 c.tune[i] = Tn.Defs[i].def;
             c.tune[Tn.Final] = s.finalD;

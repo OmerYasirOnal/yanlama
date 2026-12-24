@@ -41,7 +41,7 @@ namespace Yanlama
                 Motor => (new Vector3(0, .62f, 1.3f), 14f, 33f, 2.7f),
                 Ic => (new Vector3(0, .95f, -.2f), 0f, 6f, 0f),
                 Yan => (new Vector3(0, .52f, 0), 84f, 2.5f, 6.1f),
-                _ => (new Vector3(0, .56f, .1f), 32f, 6f, 5.2f)
+                _ => (new Vector3(0, .56f, .55f), 32f, 6f, 5.2f)
             };
             if (vis)
                 hoodOpen = f == Motor;
@@ -93,7 +93,7 @@ namespace Yanlama
 
             // Boş alanın ortası (-1..1) ve darlığı: alan daralınca kamera geri çekilir ki araba panelin altına girmesin.
             float orta = bosSol + bosSag - 1;
-            float dar = 1.14f / ((bosSag - bosSol) * cam.aspect);
+            float dar = 1.22f / ((bosSag - bosSol) * cam.aspect);
             kayma = Mathf.Lerp(kayma, orta, k);
             olcek = Mathf.Lerp(olcek, Mathf.Clamp(dar, .9f, 1.6f), k);
 

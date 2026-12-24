@@ -17,7 +17,8 @@ namespace Yanlama
 
         VisualElement left, right, bakisSerit;
         ScrollView list;
-        Label money2, kartAd;
+        Label money2, kartAd, hedefGYazi;
+        VisualElement hedefG, hedefGDolu;
         Button sur, pist;
         PowerGraph graph;
         readonly Dictionary<int, Button> tabs = new();
@@ -62,7 +63,7 @@ namespace Yanlama
 
             var bt = E("satir", gar);
             Abs(bt, null, null, Kenar, 24);
-            pist = B("Drift alanı", () => Cik(true), bt);
+            pist = B("Drift alanı", () => Cik(true), bt, "koyu");
             pist.style.fontSize = 26;
             sur = B("SÜR", () => Cik(false), bt, "ana");
 
@@ -84,6 +85,13 @@ namespace Yanlama
             money2 = L("", "kalin golge", right);
             money2.style.fontSize = 44;
             money2.style.unityTextAlign = TextAnchor.MiddleRight;
+
+            hedefG = E("panel hedef", right);
+            hedefGYazi = L("", "sb golge", hedefG);
+                        var c = E("cubuk", hedefG);
+            c.style.marginTop = 4;
+            hedefGDolu = E("cubuk-ic", c);
+            hedefGDolu.style.backgroundColor = Soguk;
 
             var k = E("panel", right);
             k.style.marginTop = 6;
@@ -143,6 +151,7 @@ namespace Yanlama
                 return;
             }
 
+            OzetKapat();
             secParca = -1;
             Bak(k == Ayar && G.Car.owned ? GarajKamera.Yan : GarajKamera.Genel);
             Tab(k);
@@ -227,6 +236,10 @@ namespace Yanlama
             if (!G || !G.vis)
                 return;
             money2.text = M(G.data.money);
+            int h = G.Car.owned ? Ekonomi.Hedef(G.Car) : -1;
+            Show(hedefG, h >= 0);
+            if (h >= 0)
+                HedefYaz(h, hedefGYazi, hedefGDolu, "Alabilirsin: ", Artti);
             sur.EnableInClassList("sonuk", !G.Car.owned);
             pist.EnableInClassList("sonuk", !G.Car.owned);
             var simdi = Simdi();
@@ -285,6 +298,7 @@ namespace Yanlama
         {
             foreach (var s in CarSpec.All)
             {
+                int fiyat = Ekonomi.ArabaFiyati(s.id);
                 var c = G.data.cars.Find(q => q.id == s.id);
                 bool secili = G.data.car == s.id;
                 var k = E(secili ? "kart kart-secili" : "kart", list);
@@ -299,15 +313,15 @@ namespace Yanlama
                 if (!secili)
                     B(c.owned ? "Seç" : "İncele", () => ArabaGetir(s.id), r);
                 if (!c.owned)
-                    B($"Satın al  {M(s.price)}", () =>
+                    B($"Satın al  {M(fiyat)}", () =>
                     {
-                        if (!G.Buy(s.price, s.title))
+                        if (!G.Buy(fiyat, s.title))
                             return;
                         c.owned = true;
                         ArabaGetir(s.id);
                         G.Say(s.title + " artık senin");
                         G.Save();
-                    }, r, G.data.money >= s.price ? "al" : "pahali");
+                    }, r, G.data.money >= fiyat ? "al" : "pahali");
             }
 
             Tamir();
@@ -339,7 +353,7 @@ namespace Yanlama
                 G.Refresh();
                 G.Save();
                 Again();
-            }, k, "al");
+            }, k, "al").style.alignSelf = Align.FlexStart;
             if (G.data.money < rc)
                 L("Paran yetmiyorsa usta elindekine yapar.", "soluk", k);
         }
@@ -389,13 +403,14 @@ namespace Yanlama
             Kademeler(h, lv);
             if (u == secParca)
                 L(d.info, "soluk", k);
+            bool hedef = Ekonomi.Hedef(G.Car) == u;
             if (lv >= 3)
             {
                 L("Takılı: " + d.lv[3], "soluk", k);
                 return;
             }
 
-            int cost = d.cost[lv + 1];
+            int cost = Ekonomi.ParcaFiyati(u, lv + 1);
             var sonra = Takilinca(u, lv + 1);
             var r = E("satir ara", k);
             r.style.marginTop = 2;
@@ -404,6 +419,15 @@ namespace Yanlama
             L(d.lv[lv + 1], "sb", sol).style.whiteSpace = WhiteSpace.Normal;
             L(Kazanc(u, Simdi(), sonra), "kazanc", sol);
             B(M(cost), () => ParcaAl(u, lv + 1, cost), r, G.data.money >= cost ? "al" : "pahali").style.flexShrink = 0;
+            if (hedef)
+                L("Hedefin bu", "vurgu sb", k);
+            else if (u == secParca)
+                B("Hedef yap", () =>
+                {
+                    G.Car.hedef = u;
+                    G.Save();
+                    Again();
+                }, k, "kucuk").style.alignSelf = Align.FlexStart;
             k.RegisterCallback<PointerEnterEvent>(_ => Stats(sonra));
             k.RegisterCallback<PointerLeaveEvent>(_ => Stats());
         }
@@ -420,6 +444,7 @@ namespace Yanlama
             if (!G.Buy(cost, Up.Defs[u].lv[kademe]))
                 return;
             G.Car.up[u] = kademe;
+            G.Car.hedef = -1;
             if (u == Up.Diff)
             {
                 G.Car.tune[Tn.LockA] = new[]{.3f, .45f, .7f, .85f}[kademe];
