@@ -50,4 +50,11 @@ def flakes():
     r=np.random.default_rng(3); a=r.normal(0,1,(1024,1024,2)); from scipy.ndimage import zoom; a=np.repeat(np.repeat(a[:512,:512],2,0),2,1); n=np.dstack([a*.35,np.ones((1024,1024))]); n/=np.linalg.norm(n,axis=2,keepdims=True); Image.fromarray(((n*.5+.5)*255).astype(np.uint8)).save(O+'flake_n.png')
 def grids():
     y,x=np.mgrid[0:512,0:512]; g=((x%32)<5)|((y%64)<8); Image.fromarray(np.where(g[...,None],60,16).repeat(3,2).astype(np.uint8)).save(O+'radcore_d.png'); nmap(g*2.,1).save(O+'radcore_n.png')
-if __name__=="__main__": gauges();tyre();flakes();grids()
+def siyrik():
+    """Boya sıyrığı: uzun ince çizikler, astar grisi ve çıplak sac; saydam yerde boya görünür."""
+    from scipy.ndimage import gaussian_filter as G
+    r=np.random.default_rng(11); S=1024; u=lambda s:(lambda a:(a-a.mean())/a.std())(G(r.normal(0,1,(S,S)),s,mode='wrap'))
+    ince=u((1.1,70)); orta=u((3.5,110)); leke=u((26,60))+.45*u((1.5,14))+.30*ince; a=np.clip((ince-.75)/.5,0,1)*.85+np.clip((orta-.9)/.4,0,1)*.9; a=np.clip(a*np.clip(.75+leke*.5,0,1)+np.clip((leke-1.7)/.25,0,1)*.8,0,1)
+    v=np.clip(.55+.16*ince*.5+.14*orta*.5,.12,.9); c=np.dstack([v*1.0,v*.99,v*.96]); k=np.clip((leke-1.65)/.25,0,1)[...,None]; c=c*(1-k)+np.array([.34,.335,.33])*k
+    Image.fromarray((np.dstack([c,a]).clip(0,1)*255).astype(np.uint8),'RGBA').save(O+'siyrik_d.png')
+if __name__=="__main__": gauges();tyre();flakes();grids();siyrik()

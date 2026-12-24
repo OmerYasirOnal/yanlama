@@ -196,6 +196,7 @@ namespace Yanlama.EditorTools
                 case "lens":
                     return Glass(n, "DCE6EA", .06f, .96f);
                 case "bulb_head":
+                case "bulb_head_l":
                     return Emis(Lit(n, "F5F5F5", 0, .9f), "FFF1D6", 0);
                 case "tail_red":
                     return Emis(Lit(n, "7A0508", 0, .88f, 1, "ribs", 1, .8f, false, "x"), "FF1A10", 0);
