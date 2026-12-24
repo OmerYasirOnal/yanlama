@@ -2,35 +2,49 @@ using UnityEngine;
 
 namespace Yanlama
 {
-    /// Garaj kamerası: arabanın çevresinde döner, seçilen parçaya yaklaşır, motor için kaputu açar.
+    /// Garaj kamerası: arabayı panellerin arasında kalan boş alana ortalar, seçilen parçaya yaklaşır, motor için kaputu açar.
     public class GarajKamera
     {
-        /// bakılacak yer: 0 genel 1 ön 2 arka 3 teker 4 motor 5 iç
-        public int focus;
-        public bool Interior => focus == 5;
+        public const int Genel = 0, On = 1, Arka = 2, Teker = 3, Motor = 4, Ic = 5, Yan = 6;
 
-        // g: şimdiki değer, t: gidilecek değer (yön, eğim, uzaklık, hedef nokta)
-        float gy = 145, gp = 11, gd = 5.6f;
-        float tgy = 145, tgp = 11, tgd = 5.6f;
+        /// bakılacak yer (yukarıdaki sabitler)
+        public int focus;
+        public bool Interior => focus == Ic;
+
+        // Panellerin boş bıraktığı alan, ekran genişliğinin oranı olarak. Arayüz her yerleşimde bildirir.
+        static float bosSol = .24f, bosSag = .81f;
+        public static void Bosluk(float sol, float sag)
+        {
+            bosSol = sol;
+            bosSag = Mathf.Max(sag, sol + .2f);
+        }
+
+        // g: şimdiki değer, t: gidilecek değer. Yön, kameranın arabaya göre durduğu yer: 0 ön, 90 sağ yan, 180 arka.
+        float gy = 32, gp = 6, gd = 5.2f;
+        float tgy = 32, tgp = 6, tgd = 5.2f;
         Vector3 gt, tgt;
-        float idle;
+        float kayma, olcek = 1;
+        float idle, idleYon;
         bool hoodOpen;
         float hoodA;
 
         public void Focus(int f, CarVisual vis)
         {
             focus = f;
+            idle = 0;
+            float axF = vis ? vis.meta.axF : 1.2f;
             (tgt, tgy, tgp, tgd) = f switch
             {
-                1 => (new Vector3(0, .55f, 1.2f), 158f, 8f, 3.9f),
-                2 => (new Vector3(0, .6f, -1.2f), 28f, 10f, 3.9f),
-                3 => (new Vector3(.8f, .35f, vis ? vis.meta.axF : 1.2f), 112f, 6f, 2.1f),
-                4 => (new Vector3(0, .72f, 1.35f), 170f, 38f, 2.5f),
-                5 => (new Vector3(0, .95f, -.2f), 0f, 6f, 0f),
-                _ => (new Vector3(0, .58f, 0), 146f, 9f, 5.9f)
+                On => (new Vector3(0, .50f, .9f), 20f, 6f, 4.0f),
+                Arka => (new Vector3(0, .55f, -.9f), 152f, 8f, 4.2f),
+                Teker => (new Vector3(.8f, .34f, axF), 64f, 5f, 2.3f),
+                Motor => (new Vector3(0, .62f, 1.3f), 14f, 33f, 2.7f),
+                Ic => (new Vector3(0, .95f, -.2f), 0f, 6f, 0f),
+                Yan => (new Vector3(0, .52f, 0), 84f, 2.5f, 6.1f),
+                _ => (new Vector3(0, .56f, .1f), 32f, 6f, 5.2f)
             };
             if (vis)
-                hoodOpen = f == 4;
+                hoodOpen = f == Motor;
         }
 
         /// Kaput: garajda motora bakınca açılır, garajdan çıkınca kapanır.
@@ -58,8 +72,8 @@ namespace Yanlama
                 tgy += look.x * 1.3f;
                 tgp = Mathf.Clamp(tgp - look.y, Interior ? -40 : 1.5f, 70);
             }
-            else if ((idle += udt) > 6 && focus == 0)
-                tgy += udt * 4;
+            else
+                Salin(udt);
 
             if (!Interior)
                 tgd = Mathf.Clamp(tgd - Keys.zoom * .25f, 1.6f, 6.6f);
@@ -77,10 +91,32 @@ namespace Yanlama
                 return 72;
             }
 
+            // Boş alanın ortası (-1..1) ve darlığı: alan daralınca kamera geri çekilir ki araba panelin altına girmesin.
+            float orta = bosSol + bosSag - 1;
+            float dar = 1.14f / ((bosSag - bosSol) * cam.aspect);
+            kayma = Mathf.Lerp(kayma, orta, k);
+            olcek = Mathf.Lerp(olcek, Mathf.Clamp(dar, .9f, 1.6f), k);
+
+            // Duvara girmemek için uzaklık sınırlı; gerisini görüş açısı tamamlar.
+            const float EnUzak = 7.8f;
+            float ister = gd * olcek, d = Mathf.Min(ister, EnUzak);
+            float yari = Mathf.Tan(19 * Mathf.Deg2Rad) * ister / d;
+            float yana = kayma * d * yari * cam.aspect;
             var q = t.rotation * Quaternion.Euler(gp, gy + 180, 0);
             var piv = t.TransformPoint(gt);
-            cam.transform.SetPositionAndRotation(piv - q * Vector3.forward * gd + q * Vector3.right * gd * .115f, q);
-            return 38;
+            cam.transform.SetPositionAndRotation(piv - q * Vector3.forward * d - q * Vector3.right * yana, q);
+            return 2 * Mathf.Atan(yari) * Mathf.Rad2Deg;
+        }
+
+        /// Kimse dokunmuyorsa genel bakış yavaşça sağa sola salınır; araba hep önden görünür.
+        void Salin(float udt)
+        {
+            if (focus != Genel)
+                return;
+            if (idle < 6)
+                idleYon = tgy;
+            if ((idle += udt) > 6)
+                tgy = idleYon + 22 * Mathf.Sin((idle - 6) * .16f);
         }
     }
 }
