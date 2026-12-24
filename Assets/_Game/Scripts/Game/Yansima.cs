@@ -7,6 +7,10 @@ namespace Yanlama
     /// Arabayı izleyen yansıma küresi ve iç dikiz aynasının görüntüsü.
     public class Yansima
     {
+        /// Kürenin çizim sıklığı (kare) ve gördüğü uzaklık (metre); 0 sıklık küreyi durdurur
+        public static int sik = 8;
+        public static float uzak = 260;
+
         Camera mirror;
         RenderTexture mrt;
         HDAdditionalReflectionData probe;
@@ -35,8 +39,11 @@ namespace Yanlama
             if (probe)
             {
                 probe.transform.SetPositionAndRotation(t.position + Vector3.up * .9f, t.rotation);
-                if (++probeF % 8 == 1)
+                if (sik > 0 && ++probeF % sik == 1)
+                {
+                    probe.settingsRaw.cameraSettings.frustum.farClipPlaneRaw = uzak;
                     probe.RequestRenderNextUpdate();
+                }
             }
         }
 
@@ -53,8 +60,8 @@ namespace Yanlama
             probe.influenceVolume.shape = InfluenceShape.Box;
             probe.influenceVolume.boxSize = new Vector3(9, 5, 9);
             probe.influenceVolume.boxBlendDistancePositive = probe.influenceVolume.boxBlendDistanceNegative = Vector3.one * 1.4f;
-            probe.settingsRaw.cameraSettings.culling.cullingMask = ~((1 << 9) | (1 << 5));
-            probe.settingsRaw.cameraSettings.frustum.farClipPlaneRaw = 260;
+            probe.settingsRaw.cameraSettings.culling.cullingMask = ~((1 << 9) | (1 << 5) | (1 << Render.Ince));
+            probe.settingsRaw.cameraSettings.frustum.farClipPlaneRaw = uzak;
             probe.settingsRaw.cameraSettings.frustum.nearClipPlaneRaw = .3f;
             probe.settingsRaw.cameraSettings.customRenderingSettings = true;
             Off(ref probe.frameSettings, ref probe.frameSettingsOverrideMask, FrameSettingsField.ShadowMaps, FrameSettingsField.ContactShadows, FrameSettingsField.SSAO, FrameSettingsField.Volumetrics, FrameSettingsField.SSR, FrameSettingsField.TransparentObjects);
@@ -83,7 +90,7 @@ namespace Yanlama
                 mirror.fieldOfView = 17;
                 mirror.nearClipPlane = .3f;
                 mirror.farClipPlane = 260;
-                mirror.cullingMask = ~((1 << 9) | (1 << 5));
+                mirror.cullingMask = ~((1 << 9) | (1 << 5) | (1 << Render.Ince));
                 mirror.enabled = false;
                 h.customRenderingSettings = true;
                 h.antialiasing = HDAdditionalCameraData.AntialiasingMode.FastApproximateAntialiasing;

@@ -32,6 +32,7 @@ namespace Yanlama
     ///   film ad | film dur          saniyede 30 kare video; oyun zamanı sabit adımla akar, dene.sh kareleri ad.mp4 yapar
     ///   olc ad 3                    kare süreleri: ortalama, en kötü yüzde 1, işlemci ve ekran kartı
     ///   yaz ad                      arabanın o anki hız, açı, devir, vites, konum değerleri
+    ///   ayar sis 0                  tek bir görüntü ayarını dener (adları Goruntu.cs içinde, Render.Ayar)
     ///   onar                        hasarı sıfırla
     public class TestBetik
     {
@@ -143,6 +144,9 @@ namespace Yanlama
                 case "yaz":
                     Yaz(a.Length > 1 ? a[1] : "");
                     return null;
+                case "ayar":
+                    Render.Ayar(a[1], F(a[2]));
+                    return Kare(2);
                 case "onar":
                     G.dmg.Repair();
                     return null;
