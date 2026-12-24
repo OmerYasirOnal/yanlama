@@ -21,6 +21,8 @@ namespace Yanlama
         float dYaw;
         bool snap;
         float idle;
+        /// Deneme betiği kamerayı kendisi yerleştirmek isterse (TestBetik).
+        public System.Action<Camera> ozel;
         public bool Inside => !garage && mode == 3;
         public void Bind(CarVisual v, CarPhysics p)
         {
@@ -56,6 +58,13 @@ namespace Yanlama
         {
             if (!vis || !phys)
                 return;
+            if (ozel != null)
+            {
+                ozel(cam);
+                yansima.Tick(vis, false);
+                return;
+            }
+
             float dt = Time.deltaTime, udt = Time.unscaledDeltaTime;
             var t = vis.transform;
             var look = Keys.look;

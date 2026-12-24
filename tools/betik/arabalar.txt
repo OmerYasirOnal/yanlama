@@ -1,0 +1,50 @@
+# Üç araba sokakta: fabrika hâli önden, arkadan, sürücü gözünden; sonra tam modifiye
+sehir
+saat 1
+arayuz 0
+dur
+
+araba atmaca
+bak 2.6 1.25 4.2  0 .5 .3  40
+bekle 1.2
+cek atmaca_on
+bak -2.7 1.3 -4.2  0 .55 -.3  40
+bekle .4
+cek atmaca_arka
+kamera 3
+bekle 1
+cek atmaca_ic
+araba atmaca mod
+bak 2.6 1.0 4.2  0 .5 .3  40
+bekle 1.2
+cek atmaca_mod
+
+araba poyraz
+bak 2.6 1.25 4.2  0 .5 .3  40
+bekle 1.2
+cek poyraz_on
+bak -2.7 1.3 -4.2  0 .55 -.3  40
+bekle .4
+cek poyraz_arka
+kamera 3
+bekle 1
+cek poyraz_ic
+araba poyraz mod
+bak 2.6 1.0 4.2  0 .5 .3  40
+bekle 1.2
+cek poyraz_mod
+
+araba lodos
+bak 2.6 1.25 4.2  0 .5 .3  40
+bekle 1.2
+cek lodos_on
+bak -2.7 1.3 -4.2  0 .55 -.3  40
+bekle .4
+cek lodos_arka
+kamera 3
+bekle 1
+cek lodos_ic
+araba lodos mod
+bak 2.6 1.0 4.2  0 .5 .3  40
+bekle 1.2
+cek lodos_mod

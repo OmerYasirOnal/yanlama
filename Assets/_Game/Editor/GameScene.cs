@@ -139,6 +139,7 @@ namespace Yanlama.EditorTools
             PlayerSettings.runInBackground = true;
             PlayerSettings.SplashScreen.showUnityLogo = false;
             PlayerSettings.gcIncremental = true;
+            PlayerSettings.enableFrameTimingStats = true;
             Time.fixedDeltaTime = .005f;
             Time.maximumDeltaTime = .05f;
             AssetDatabase.SaveAssets();

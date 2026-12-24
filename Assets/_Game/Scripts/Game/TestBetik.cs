@@ -1,0 +1,268 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Yanlama
+{
+    /// Deneme betiği: uygulamayı yeniden derlemeden istenen arabayı, saati, yeri ve açıyı çeker ya da ölçer.
+    /// Kullanım: tools/dene.sh betik.txt klasör. Satır başına bir komut, # sonrası yorumdur.
+    ///
+    ///   araba poyraz [mod]          atmaca, poyraz ya da lodos; "mod" bütün modifiye parçalarını takar
+    ///   garaj | sehir | pist        yere geç (sehir ve pist arabayı başlangıç noktasına koyar)
+    ///   saat 0..3                   öğle, ikindi, gün batımı, gece
+    ///   kalite 0..2                 Akıcı, Dengeli, En iyi
+    ///   duzey 0..2                  Kolay, Dengeli, Simülasyon
+    ///   sekme 0..4 / odak 0..5      garaj ekranının sekmesi / garaj kamerasının baktığı yer
+    ///   kamera 0..4                 oyunun kendi kameraları
+    ///   bak x y z  hx hy hz [açı]   arabaya göre kamera yeri ve bakılan nokta (metre; z ileri, x sağ), arabayla gider
+    ///   dunya x y z yön eğim [açı]  dünyada sabit kamera
+    ///   isinla x y z yön            arabayı bir yere koy
+    ///   hiz 15                      arabaya ileri hız ver (m/s)
+    ///   sur gaz fren direksiyon [el]   sabit kumanda (0..1, direksiyon -1..1)
+    ///   yol 13                      ana caddeyi bu hızla izle (m/s)
+    ///   dur                         el freni
+    ///   far 0|1 / arayuz 0|1        farlar / göstergeler
+    ///   bekle 1.5                   oyun saniyesi
+    ///   cek ad                      ekran görüntüsü: ad.jpg
+    ///   olc ad 3                    kare süreleri: ortalama, en kötü yüzde 1, işlemci ve ekran kartı
+    ///   yaz ad                      arabanın o anki hız, açı, devir, vites, konum değerleri
+    ///   onar                        hasarı sıfırla
+    public class TestBetik
+    {
+        readonly AutoTest t;
+        static Game G => Game.I;
+
+        public TestBetik(AutoTest t) => this.t = t;
+
+        static float F(string s) => float.Parse(s, CultureInfo.InvariantCulture);
+        static int I(string s) => int.Parse(s, CultureInfo.InvariantCulture);
+
+        public IEnumerator Run(string file)
+        {
+            foreach (var raw in File.ReadAllLines(file))
+            {
+                var line = raw.Split('#')[0].Trim();
+                if (line == "")
+                    continue;
+
+                IEnumerator wait = null;
+                try
+                {
+                    wait = Do(line.Split((char[])null, StringSplitOptions.RemoveEmptyEntries));
+                }
+                catch (Exception e)
+                {
+                    t.Log($"HATA '{line}': {e.Message}");
+                }
+
+                if (wait != null)
+                    yield return wait;
+            }
+        }
+
+        IEnumerator Do(string[] a)
+        {
+            switch (a[0])
+            {
+                case "araba":
+                    Araba(a[1], a.Length > 2 && a[2] == "mod");
+                    return Kare(2);
+                case "garaj":
+                    G.cams.ozel = null;
+                    G.ToGarage();
+                    return Kare(2);
+                case "sehir":
+                    G.ToCity();
+                    return Kare(2);
+                case "pist":
+                    G.ToCity(true);
+                    return Kare(2);
+                case "saat":
+                    G.SetTod(I(a[1]));
+                    return Kare(2);
+                case "kalite":
+                    G.Quality(I(a[1]));
+                    return Kare(2);
+                case "duzey":
+                    G.data.real = Realism.Preset(I(a[1]));
+                    G.phys.real = G.data.real;
+                    return null;
+                case "sekme":
+                    G.ui.SendMessage("Tab", I(a[1]));
+                    return Kare(2);
+                case "odak":
+                    G.cams.Focus(I(a[1]));
+                    return null;
+                case "kamera":
+                    G.cams.ozel = null;
+                    G.cams.mode = I(a[1]);
+                    return null;
+                case "bak":
+                    Bak(V(a, 1), V(a, 4), a.Length > 7 ? F(a[7]) : 45);
+                    return null;
+                case "dunya":
+                    Dunya(V(a, 1), Quaternion.Euler(F(a[5]), F(a[4]), 0), a.Length > 6 ? F(a[6]) : 60);
+                    return null;
+                case "isinla":
+                    G.phys.Teleport(V(a, 1), Quaternion.Euler(0, F(a[4]), 0));
+                    return null;
+                case "hiz":
+                    Hiz(F(a[1]));
+                    return null;
+                case "sur":
+                    Sur(F(a[1]), F(a[2]), F(a[3]), a.Length > 4 ? F(a[4]) : 0);
+                    return null;
+                case "yol":
+                    Yol(F(a[1]));
+                    return null;
+                case "dur":
+                    Sur(0, 0, 0, 1);
+                    return null;
+                case "far":
+                    G.vis.lights = a[1] == "1";
+                    return null;
+                case "arayuz":
+                    G.ui.doc.rootVisualElement.style.display = a[1] == "1" ? DisplayStyle.Flex : DisplayStyle.None;
+                    return null;
+                case "bekle":
+                    return Bekle(F(a[1]));
+                case "cek":
+                    return t.Shot(a[1]);
+                case "olc":
+                    return Olc(a[1], F(a[2]));
+                case "yaz":
+                    Yaz(a.Length > 1 ? a[1] : "");
+                    return null;
+                case "onar":
+                    G.dmg.Repair();
+                    return null;
+                default:
+                    throw new Exception("bilinmeyen komut");
+            }
+        }
+
+        static Vector3 V(string[] a, int i) => new(F(a[i]), F(a[i + 1]), F(a[i + 2]));
+
+        static IEnumerator Bekle(float s)
+        {
+            yield return new WaitForSeconds(s);
+        }
+
+        static IEnumerator Kare(int n)
+        {
+            for (int i = 0; i < n; i++)
+                yield return null;
+        }
+
+        static void Araba(string id, bool mod)
+        {
+            var yer = G.phys.transform.position;
+            var yon = G.phys.transform.rotation;
+            if (G.data.cars.All(c => c.id != id))
+                throw new Exception("böyle bir araba yok");
+
+            G.data.cars.RemoveAll(c => c.id == id);
+            G.data.cars.Add(CarSave.New(CarSpec.Get(id)));
+            G.data.car = id;
+            G.Car.owned = true;
+            if (mod)
+                AutoTest.Mod(G.Car);
+            G.Spawn();
+            if (!G.inGarage)
+            {
+                G.phys.engineOn = true;
+                G.phys.Teleport(yer + Vector3.up * .1f, yon);
+            }
+        }
+
+        static void Bak(Vector3 yer, Vector3 hedef, float aci)
+        {
+            G.cams.ozel = cam =>
+            {
+                var c = G.vis.transform;
+                var p = c.TransformPoint(yer);
+                cam.transform.SetPositionAndRotation(p, Quaternion.LookRotation(c.TransformPoint(hedef) - p));
+                cam.fieldOfView = aci;
+                cam.nearClipPlane = .035f;
+            };
+        }
+
+        static void Dunya(Vector3 p, Quaternion q, float aci)
+        {
+            G.cams.ozel = cam =>
+            {
+                cam.transform.SetPositionAndRotation(p, q);
+                cam.fieldOfView = aci;
+                cam.nearClipPlane = .1f;
+            };
+        }
+
+        static void Hiz(float v)
+        {
+            var c = G.phys;
+            c.rb.linearVelocity = c.transform.forward * v;
+            foreach (var w in c.W)
+                w.omega = v / c.tyreRadius;
+            c.gear = v > 20 ? 3 : 2;
+        }
+
+        static void Sur(float gaz, float fren, float dir, float el)
+        {
+            Keys.auto = (c, dt) =>
+            {
+                c.inThr = gaz;
+                c.inBrk = fren;
+                c.inSteer = dir;
+                c.inHand = el;
+            };
+        }
+
+        static void Yol(float v)
+        {
+            Keys.auto = (c, dt) =>
+            {
+                c.inThr = Mathf.Clamp01((v - c.speed) * .25f + .08f);
+                c.inBrk = Mathf.Clamp01((c.speed - v - 2) * .2f);
+                c.inSteer = AutoTest.Path_(c);
+                c.inHand = 0;
+            };
+        }
+
+        void Yaz(string ad)
+        {
+            var c = G.phys;
+            t.Log($"{ad}: hız {c.speed * 3.6f:F0} km/sa, kayma açısı {c.driftAngle:F0}, devir {c.rpm:F0}, vites {c.gear}, turbo {c.boost:F2} bar, yanal {c.latG:F2} g, boyuna {c.longG:F2} g, yer {c.transform.position}, yön {c.transform.eulerAngles.y:F0}, puan {G.drift:F0} x{G.combo:F1}, hasar {G.dmg.Total:F2}");
+        }
+
+        IEnumerator Olc(string ad, float s)
+        {
+            var kare = new List<float>();
+            var ft = new FrameTiming[1];
+            double cpu = 0, gpu = 0;
+            int n = 0;
+            float bitis = Time.unscaledTime + s;
+            while (Time.unscaledTime < bitis)
+            {
+                yield return null;
+                kare.Add(Time.unscaledDeltaTime * 1000);
+                FrameTimingManager.CaptureFrameTimings();
+                if (FrameTimingManager.GetLatestTimings(1, ft) > 0)
+                {
+                    cpu += ft[0].cpuMainThreadFrameTime;
+                    gpu += ft[0].gpuFrameTime;
+                    n++;
+                }
+            }
+
+            kare.Sort();
+            float ort = kare.Average(), kotu = kare[Mathf.Min(kare.Count - 1, kare.Count * 99 / 100)];
+            string sure = n > 0 ? $", işlemci {cpu / n:F1} ms, ekran kartı {gpu / n:F1} ms" : "";
+            t.Log($"{ad}: ortalama {1000 / ort:F0} kare/sn ({ort:F1} ms), en kötü %1 {kotu:F1} ms, en uzun {kare[^1]:F0} ms{sure}, {Screen.width}x{Screen.height} %{Render.percent:F0}, kalite {G.data.quality}");
+        }
+    }
+}

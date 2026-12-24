@@ -40,12 +40,12 @@ namespace Yanlama
             worst = Mathf.Max(worst, Time.unscaledDeltaTime);
         }
 
-        void Log(string s)
+        public void Log(string s)
         {
             File.AppendAllText(Path.Combine(dir, "rapor.txt"), s + "\n");
         }
 
-        IEnumerator Shot(string n)
+        public IEnumerator Shot(string n)
         {
             yield return new WaitForEndOfFrame();
             var t = ScreenCapture.CaptureScreenshotAsTexture();
@@ -68,6 +68,8 @@ namespace Yanlama
             g.data.seenHelp = true;
             g.data.money = 200000;
             yield return new WaitForSecondsRealtime(2.5f);
+            if (File.Exists(plan))
+                yield return new TestBetik(this).Run(plan);
             if (plan is "hepsi" or "garaj")
             {
                 yield return Shot("01_garaj");
@@ -226,7 +228,7 @@ namespace Yanlama
             Application.Quit();
         }
 
-        static void Mod(CarSave c)
+        public static void Mod(CarSave c)
         {
             c.up = new[]{2, 2, 2, 2, 2, 2, 2, 1, 1, 2};
             c.lip = c.skirt = c.diffuser = c.flares = c.vents = c.strip = c.cage = c.gauge = true;
@@ -241,7 +243,7 @@ namespace Yanlama
         }
 
         /// caddede şeridi izler
-        static float Path_(CarPhysics c)
+        public static float Path_(CarPhysics c)
         {
             var p = c.transform.position;
             var l = c.transform.forward;
