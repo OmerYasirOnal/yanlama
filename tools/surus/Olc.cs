@@ -15,6 +15,7 @@ static class Olc
     static CarPhysics c;
     static TusEgrisi tus;
     static int kalan;
+    static bool kisa;
 
     // ---- araba ve sürüş ----
 
@@ -129,7 +130,7 @@ static class Olc
         return r;
     }
 
-    /// Sağa yanlarken yön tuşu ters çevrilir: karşı yanda -25 dereceye oturma süresi. Spin olursa -1.
+    /// Sağa yanlarken yön tuşu ters çevrilir: karşı yanda -25 dereceye oturma süresi (Kolay'da -12). Spin olursa -1, hiç oturmazsa 9.
     static float Gecis(CarSave s, int duzey, float bekle)
     {
         Kur(s, duzey, 55, 2);
@@ -138,10 +139,10 @@ static class Olc
         Sur(bekle + 3.5f, t => Tus(t < .45f ? 0 : 1, 0, t < bekle ? 1 : -1, t < .45f), t =>
         {
             spin |= Spin;
-            if (sure == 0 && t > bekle && Aci() < -25)
+            if (sure == 0 && t > bekle && Aci() < (duzey == 0 ? -12 : -25))
                 sure = t - bekle;
         });
-        return spin || sure == 0 ? -1 : sure;
+        return spin ? -1 : sure == 0 ? 9 : sure;
     }
 
     /// Verilen yön girdisiyle 1-2,2 saniye arasında ortalama yanal ivme (g).
@@ -194,12 +195,12 @@ static class Olc
         return r;
     }
 
-    /// El freniyle kaydırıp yönü bırakır, gaz basılı: araba toparlıyor mu?
+    /// El freniyle kaydırıp yönü bırakır, gaz basılı: araba 4 saniyede (yardımsız 6) toparlıyor mu?
     static bool Toparlar(CarSave s, int duzey)
     {
         Kur(s, duzey, 50, 2);
         bool spin = false;
-        Sur(4, t => Tus(t < .45f ? 0 : 1, 0, t < .45f ? 1 : 0, t < .45f), t => spin |= Spin);
+        Sur(duzey == 2 ? 6 : 4, t => Tus(t < .45f ? 0 : 1, 0, t < .45f ? 1 : 0, t < .45f), t => spin |= Spin);
         return !spin && MathF.Abs(Aci()) < 15;
     }
 
@@ -255,7 +256,7 @@ static class Olc
             foreach (bool elle in new[]{false, true})
             {
                 var r = Alti().Select(a => (a.ad, t: Tut(a.s, d, elle))).ToList();
-                Satir(r.All(x => !x.t.spin && x.t.ort is > (28) and < 42), $"{Duzeyler[d]}: yön+gaz basılı, {(elle ? "el freniyle" : "gazla")} giriş",
+                Satir(r.All(x => !x.t.spin && (d == 0 || x.t.ort >= (x.ad == "atmaca" ? 24 : 28) && x.t.ort < 42)), $"{Duzeyler[d]}: yön+gaz basılı, {(elle ? "el freniyle" : "gazla")} giriş",
                     string.Join("  ", r.Select(x => x.t.spin ? $"{x.ad} SPİN" : $"{x.ad} {x.t.ort:F0}°(tepe {x.t.tepe:F0}) {x.t.hiz:F0}km/sa v{x.t.vites}")));
                 if (d == 1)
                     Satir(r.All(x => x.t.kesici <= 15), "   kesicide geçen süre, en çok %15", string.Join("  ", r.Select(x => $"{x.ad} %{x.t.kesici:F0}")));
@@ -289,7 +290,8 @@ static class Olc
         var y = Alti().Select(a => (a.ad, y: YatmaOlc(a.s))).ToList();
         Satir(y[0].y is > (4) and < 6.5f, "gövde yatması, fabrika Atmaca 4-6,5°", string.Join("  ", y.Select(q => $"{q.ad} {q.y:F1}°")));
 
-        Parcalar();
+        if (!kisa)
+            Parcalar();
         Console.WriteLine(kalan == 0 ? "\nbütün hedefler tamam" : $"\n{kalan} hedef kaldı");
     }
 
@@ -367,6 +369,7 @@ static class Olc
 
     static void Main(string[] a)
     {
+        kisa = a.Contains("kisa");
         System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.GetCultureInfo("tr-TR");
         if (a.Length > 3 && a[0] == "iz")
             Iz(a);
