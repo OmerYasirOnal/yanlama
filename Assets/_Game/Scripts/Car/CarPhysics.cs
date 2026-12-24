@@ -68,7 +68,7 @@ namespace Yanlama
         /// Elin tekeri döndürme hızı, derece/sn (direksiyonda yaklaşık 1400: ustanın savurduğu hız).
         const float ElHizi = 110;
         /// Yanlamada el: açı farkına, savrulma hızına ve savrulmayı önceden görmeye verdiği karşılık.
-        const float ElFark = .5f, ElSonum = .11f, ElOngoru = .12f;
+        const float ElFark = .5f, ElSonum = .115f, ElOngoru = .12f;
         /// Tam tuşun istediği yanlama açısı. Araba bunun 5-10 derece altında oturur.
         const float YanAci = 43, YanAciKolay = 34;
         /// Hızlı giderken tam tuşun istediği lastik kayması, tutunma tepesine oranı.
@@ -280,7 +280,9 @@ namespace Yanlama
 
                 // yanlama: tuş istenen açıdır; el freniyle kazanılan fazladan açı yavaşça geri alınır
                 float hedef = yon * Mathf.Min((real.level == 0 ? YanAciKolay : YanAci) + derin, max);
-                float fark = (hedef - aci) * ElFark - savrulma * ElSonum;
+                // el yavaş savrulmayı serbest bırakır, hızlısını tam keser
+                float sonum = ElSonum * Mathf.Lerp(.6f, 1, Mathf.Abs(savrulma) / 60);
+                float fark = (hedef - aci) * ElFark - savrulma * sonum;
                 float yanlama = onde + Mathf.Clamp(fark, -tepeAci * 1.3f, tepeAci * 1.1f * Mathf.Abs(yon) + tepeAci * .3f);
                 if (yon < 0 || yon == 0 && aci < 0)
                     yanlama = onde + Mathf.Clamp(fark, -tepeAci * 1.1f * Mathf.Abs(yon) - tepeAci * .3f, tepeAci * 1.3f);
