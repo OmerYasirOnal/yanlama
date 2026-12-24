@@ -1,6 +1,6 @@
 # Kaldığımız yer (24 Aralık 2026)
 
-Oyun uçtan uca oynanıyor: garaj, sürüş, para, parça alma, hasar, tamir ve kayıt. Fizik `tools/surus.sh` tablosundaki bütün hedefleri geçiyor. Sıradaki hedef v0.1, indirilebilir ilk sürüm.
+Oyun uçtan uca oynanıyor: garaj, sürüş, para, parça alma, hasar, tamir ve kayıt. Fizik `tools/surus.sh` tablosundaki bütün hedefleri geçiyor. v0.1 derlendi ve kendi kendine süren denemelerden geçti; yayımlanmadı, elle oynanmadı.
 
 ## Dallar
 
@@ -38,12 +38,12 @@ tools/surus.sh              # kısa hâli: tools/surus.sh kisa
 
 ## Bilinen eksikler
 
-- Kaldırım kenarında park edecek 60 yer hazır, araba modeli yok. Sokakta hareketli araba ve insan da yok.
-- Lastik izi alçak açıdan mavi beyaz parlıyor, egzoz alevi çok silik.
-- 90 km/sa üstü çarpmada ön tekerler burundan taşıyor.
-- Dışarıdan bakınca sürücü koltuğu boş.
-- Dengeli kalitede, 2560x1440'ta ortalama 69 kare/sn, en kötü %1 34 ms (hedef 25). Şehirde 1841 MB bellek (hedef 1800). Makine yüklüyken ölçüldü, boşken yeniden ölçülecek.
-- Garaj oyun koluyla kullanılamıyor. Sürüş kolla yazıldı, gerçek kolla denenmedi.
+- Sokakta hareketli araba ve insan yok. Park etmiş arabalar çarpınca kıpırdamaz, ezilmez.
+- Atmaca'nın ön plakası 60 km/sa çarpmada yerinden kopuyor.
+- Araba duvara sıkışınca takip kamerası balkonun altında kalıp görüşü kapatabiliyor.
+- Dışarıdan bakınca sürücü koltuğu boş. Cam filmi tek başına gizlemiyor.
+- Dengeli kalitede, 2560x1440'ta: ikindi cadde turu ortalama 78 kare/sn, en kötü %1 28 ms; gece yanlama alanı 65 kare/sn, 37 ms (hedef 60 ve 25). Bellek 2,5-2,6 GB (hedef 1,8). Ölçülürken bilgisayar yer yer yüklüydü.
+- Oyun kolu sürüşte ve garajda yazıldı, gerçek kolla denenmedi.
 - Kazanç ve fiyatlar hesapla ayarlandı, baştan sona oynanarak denenmedi. Sayılar `Ekonomi.cs` içinde.
 
 ## Modelleri yeniden üretmek
@@ -62,6 +62,7 @@ python3.12 -m venv .venv
 | `prep_textures.py`, `albedo.py`, `make_tex.py`, `city_tex.py`, `make_fx.py`, `sky.py` | dokular ve gökyüzü |
 | `prep_models.py` | Poly Haven modelleri |
 | `car_inside.py`, `wheels.py` | arabalar ve jantlar. `car_parts.py` tek başına çalıştırılırsa iç mekânı olmayan arabayı yazar, son çalışan `car_inside.py` olmalı |
+| `car_park.py` | park etmiş sade arabalar, `car_inside.py` çıktısından |
 | `trees.py`, `city.py` | ağaçlar ve mahalle |
 
 Ardından Unity'de `CarPrefab.Build()`, `FxMats.Build()` ve `CityScene.Build()` çalıştırılır. `tools/shots.sh kur` mahalleyi kurup yedi açıdan görüntü alır.
