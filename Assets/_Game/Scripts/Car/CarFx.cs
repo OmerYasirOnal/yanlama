@@ -193,6 +193,7 @@ namespace Yanlama
             foreach (var e in vis.exhausts)
                 for (int i = 0; i < 2; i++)
                     flame.Emit(new ParticleSystem.EmitParams{position = transform.TransformPoint(e + Vector3.back * (.08f + i * .12f)), velocity = phys.rb.linearVelocity - transform.forward, startSize = Random.Range(.26f, .40f), startLifetime = Random.Range(.08f, .13f), rotation = Random.Range(0, 360f)}, 1);
+            flash.intensity = Env.I && Env.I.Night ? 90 : 4000;    // gece göz karanlığa alışık, aynı ışık her yeri yakar
             flash.enabled = true;
             flashT = .11f;
         }
@@ -316,7 +317,7 @@ namespace Yanlama
 
         void Skid(int i, CarPhysics.Wheel w, float sp, bool soft)
         {
-            float a = w.ground ? Mathf.Clamp01((w.slipPower - 3200) / 22000) * Mathf.Clamp01(sp / 1.6f) * (soft ? .55f : .85f) : 0;
+            float a = w.ground ? Mathf.Clamp01((w.slipPower - 3200) / 11000) * Mathf.Clamp01(sp / 1.6f) * (soft ? .6f : .95f) : 0;
             if (a < .04f)
             {
                 last[i] = -1;
